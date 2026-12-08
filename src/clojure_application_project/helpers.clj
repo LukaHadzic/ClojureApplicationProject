@@ -1,12 +1,12 @@
 (ns clojure-application-project.helpers)
 
 (defn make-player
-  [id name skill
+  [id name shirt-num position skill
    goal-keeping defense passing attack
    handling reflexes positioning
    technique shot-power finishing
    strength speed]
-  {:id id :name name :skill skill
+  {:id id :name name :shirt-num shirt-num :position position :skill skill
    :goal-keeping goal-keeping :defense defense :passing passing :attack attack
    :handling handling :reflexes reflexes :positioning positioning
    :technique technique :shot-power shot-power :finishing finishing
@@ -21,13 +21,24 @@
   [zone players-and-positions]
   (count (zone players-and-positions)))
 
+(def position-to-zone-map
+  {"GK" :goalkeeper
+   "CB" :defense, "LB" :defense, "RB" :defense
+   "CM" :midfield, "CDM" :midfield, "CAM" :midfield, "RCM" :midfield, "LCM" :midfield
+   "ST" :attack, "LW" :attack, "RW" :attack})
+
+(defn set-players-to-zones
+  [players]
+  (group-by (comp position-to-zone-map :position) players))
+
 (defn make-team
-  [name players-and-positions]
-  {:name name :formation {:goalkeeper (count (get players-and-positions :goalkeeper))
-                          :defense (count (get players-and-positions :defense))
-                          :midfield (count (get players-and-positions :midfield))
-                          :attack (count (get players-and-positions :attack))}
-   :players players-and-positions :kicked-players []})
+  [name players]
+  (let [counts (frequencies (map (comp position-to-zone-map :position) players))]
+    {:name name
+     :players (set-players-to-zones players)
+     :formation (merge {:goalkeeper 0 :defense 0 :midfield 0 :attack 0}
+                       (dissoc counts nil))
+     :kicked-players []}))
 
 (defn make-match
   [home away]
@@ -226,7 +237,7 @@
 (declare new-ball-holder)
 (defn new-ball-holder-safe
   [state team zone]
-  (prn "NBHS pocetak" team zone)
+;(prn "NBHS pocetak" team zone)
   (let [player (new-ball-holder state team zone)
         opposite? (not= (:possession state) team)
         is-forward (forward? (:zone state) zone opposite?)
@@ -239,7 +250,7 @@
               (next-zone zone)
               (prev-zone zone)))]
     ;(prn "NBHS: player" player)
-    (prn "NBHS: is-forward" is-forward)
+;(prn "NBHS: is-forward" is-forward)
     ;(prn "NBHS: next-zone-temp" next-zone-temp)
     (if player
       {:team team :zone zone :player player :opposite? opposite?} ;PROMENJENO Umesto :opposite? false stavljeno :opposite? opposite?
@@ -266,9 +277,9 @@
                                 opp-team
                                 team))]
               (do
-                (prn "Ulazi se u forced pick")
+;(prn "Ulazi se u forced pick")
                 (let [forced-opp-player (rand-nth (players-in-zones state from-team [:goalkeeper]))]
-                  (prn "Odabrano je:" forced-opp-player)
+;(prn "Odabrano je:" forced-opp-player)
                   {:team from-team :zone :goalkeeper :player forced-opp-player :opposite? true})))
 
             ;RADI

@@ -214,10 +214,10 @@
         {pass-end-team :team pass-end-zone :zone
          pass-end-player :player opposite? :opposite?} (helpers/new-ball-holder-safe state team zone-end)]
     (do
-      (prn "Pozvao se handle-good-pass, new-holder: " (:name pass-end-player))
-      (prn "PASS-END-TEAM: " pass-end-team)
-      (prn "PASS-END-ZONE: " pass-end-zone)
-      (prn "PASS-END-PLAYER: " (:name pass-end-player))
+;(prn "Pozvao se handle-good-pass, new-holder: " (:name pass-end-player))
+;(prn "PASS-END-TEAM: " pass-end-team)
+;(prn "PASS-END-ZONE: " pass-end-zone)
+;(prn "PASS-END-PLAYER: " (:name pass-end-player))
       (if opposite?
         (helpers/wrap-return (finish-pass state pass-end-team pass-end-zone pass-end-player false) (get-pass-duration zone-begin (helpers/opposite-zone pass-end-zone)))
         (helpers/wrap-return (finish-pass state pass-end-team pass-end-zone pass-end-player true) (get-pass-duration zone-begin pass-end-zone))))))
@@ -231,10 +231,10 @@
         {pass-end-team :team pass-end-zone :zone
          pass-end-player :player opposite? :opposite?} (helpers/new-ball-holder-safe state opp-team opp-zone-end)]
     (do
-      (prn "Pozvao se handle-bad-pass, new-holder:" (:name pass-end-player))
-      (prn "PASS-END-TEAM: " pass-end-team)
-      (prn "PASS-END-ZONE: " pass-end-zone)
-      (prn "PASS-END-PLAYER: " (:name pass-end-player))
+      ;(prn "Pozvao se handle-bad-pass, new-holder:" (:name pass-end-player))
+;(prn "PASS-END-TEAM: " pass-end-team)
+;(prn "PASS-END-ZONE: " pass-end-zone)
+;(prn "PASS-END-PLAYER: " (:name pass-end-player))
       (if opposite?
         (helpers/wrap-return (finish-pass state pass-end-team pass-end-zone pass-end-player true) (get-pass-duration zone-begin pass-end-zone))
         (helpers/wrap-return (finish-pass state pass-end-team pass-end-zone pass-end-player false) (get-pass-duration zone-begin (helpers/opposite-zone pass-end-zone)))))))
@@ -276,13 +276,13 @@
 (defn pass ;Za izvodjenje out-a napraviti pass-no-offside koji je veoma slicna fja
   [state] ;Bolje napraviti i resume-out koja ce zvati pass-no-offside
   (do
-    (prn "Ulazi se u pass event")
-    (prn "PASS BALL-HOLDER: " (:name (:ball-holder state)))
-    (prn "PASS ZONE: " (:zone state))
-    (prn "PASS PHASE: " (:phase state))
+;(prn "Ulazi se u pass event")
+;(prn "PASS BALL-HOLDER: " (:name (:ball-holder state)))
+;(prn "PASS ZONE: " (:zone state))
+;(prn "PASS PHASE: " (:phase state))
     (if (helpers/offside? (:zone state))
       (do
-        (prn "Ulazi se u OFFSIDE u pass event")
+;(prn "Ulazi se u OFFSIDE u pass event")
         (let [event-duration (+ (rand) (get-pass-duration (:zone state) :attack))
               new-state (offside state)]
           (helpers/wrap-return new-state event-duration)))

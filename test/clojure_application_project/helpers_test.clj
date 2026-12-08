@@ -4,13 +4,13 @@
 
 (facts "Testing helpers/make-player function"
        (fact "Make player with provided data"
-             (helpers/make-player 13 "Dani Alves"
+             (helpers/make-player 13 "Dani Alves" 22 "RB"
                          85 10 80 82 75 10 10 78 84 72 70 88 72)
              =>
              {:finishing 70, :good-passes 0, :skill 85,
-              :goals 0, :positioning 78, :speed 72, :duels-won 0,
+              :goals 0, :position "RB", :positioning 78, :speed 72, :duels-won 0,
               :shot-power 72, :name "Dani Alves", :red-card 0,
-              :crosses 0, :shots-on-goal 0, :passes 0, :shots 0,
+              :crosses 0, :shirt-num 22, :shots-on-goal 0, :passes 0, :shots 0,
               :passing 82,
               :reflexes 10,
               :defense 80,
@@ -29,17 +29,19 @@
 (facts "Testing helpers/make-team function"
        (fact "Make team with provided data"
              (helpers/make-team "Barcelona"
-                                {:goalkeeper [{:a "a"}]
-                                 :defense [{:b "b"} {:b "b"} {:b "b"} {:b "b"}]
-                                 :midfield [{:c "c"} {:c "c"} {:c "c"}]
-                                 :attack [{:d "d"} {:d "d"} {:d "d"}]})
+                                [{:a "a" :position "GK"}
+                                 {:b "b" :position "RB"} {:b "b" :position "CB"}
+                                 {:b "b" :position "CB"} {:b "b" :position "LB"}
+                                 {:c "c" :position "CDM"} {:c "c" :position "CAM"} {:c "c" :position "CM"}
+                                 {:e "e" :position "ST"} {:f "f" :position "LW"} {:g "g" :position "RW"}])
              =>
              {:name "Barcelona"
               :formation {:goalkeeper 1 :defense 4 :midfield 3 :attack 3}
-              :players {:goalkeeper [{:a "a"}]
-                        :defense [{:b "b"} {:b "b"} {:b "b"} {:b "b"}]
-                        :midfield [{:c "c"} {:c "c"} {:c "c"}]
-                        :attack [{:d "d"} {:d "d"} {:d "d"}]}
+              :players {:goalkeeper [{:a "a" :position "GK"}]
+                        :defense [{:b "b" :position "RB"} {:b "b" :position "CB"}
+                                  {:b "b" :position "CB"} {:b "b" :position "LB"}]
+                        :midfield [{:c "c" :position "CDM"} {:c "c" :position "CAM"} {:c "c" :position "CM"}]
+                        :attack [{:e "e" :position "ST"} {:f "f" :position "LW"} {:g "g" :position "RW"}]}
               :kicked-players []}))
 
 (def mock-match-test
@@ -70,100 +72,104 @@
 (def mock-match-test-players
   (helpers/make-match
     (helpers/make-team "Barcelona"
-                       {:goalkeeper [(helpers/make-player 12 "Victor Valdes"
-                                                          87 94 40 55 20 90 92 88 30 40 60 55 60)]
+                       [(helpers/make-player 12 "Victor Valdes" 1 "GK"
+                                                          87 94 40 55 20 90 92 88 30 40 60 55 60)
 
-                        :defense [(helpers/make-player 13 "Dani Alves"
+                        (helpers/make-player 13 "Dani Alves" 22 "RB"
                                                        85 10 80 82 75 10 10 78 84 72 70 88 72)
 
-                                  (helpers/make-player 14 "Gerard Pique"
+                                  (helpers/make-player 14 "Gerard Pique" 3 "CB"
                                                        87 10 88 75 70 10 10 85 72 68 88 65 85)
 
-                                  (helpers/make-player 15 "Javier Mascherano"
+                                  (helpers/make-player 15 "Javier Mascherano" 14 "CB"
                                                        85 10 86 78 70 10 10 84 74 65 85 72 82)
 
-                                  (helpers/make-player 16 "Jordi Alba"
-                                                       83 10 78 80 70 10 10 75 82 65 68 90 70)]
+                                  (helpers/make-player 16 "Jordi Alba" 18 "LB"
+                                                       83 10 78 80 70 10 10 75 82 65 68 90 70)
 
-                        :midfield [(helpers/make-player 17 "Sergio Busquets"
+                        (helpers/make-player 17 "Sergio Busquets" 16 "CDM"
                                                         87 10 85 88 72 10 10 88 86 68 82 60 85)
 
-                                   (helpers/make-player 18 "Xavi"
+                                   (helpers/make-player 18 "Xavi" 6 "RCM"
                                                         90 10 68 94 78 10 10 90 94 72 65 65 70)
 
-                                   (helpers/make-player 19 "Andres Iniesta"
-                                                        91 10 70 92 84 10 10 88 96 78 60 82 65)]
+                                   (helpers/make-player 19 "Andres Iniesta" 8 "LCM"
+                                                        91 10 70 92 84 10 10 88 96 78 60 82 65)
 
-                        :attack [(helpers/make-player 20 "Lionel Messi"
+                        (helpers/make-player 20 "Lionel Messi" 10 "ST"
                                                       94 10 55 88 95 10 10 90 96 96 70 92 75)
 
-                                 (helpers/make-player 21 "Pedro"
+                                 (helpers/make-player 21 "Pedro" 7 "RW"
                                                       85 10 55 80 84 10 10 82 86 85 70 88 70)
 
-                                 (helpers/make-player 22 "Neymar"
-                                                      87 10 50 84 88 10 10 84 94 86 60 90 65)]})
+                                 (helpers/make-player 22 "Neymar" 11 "LW"
+                                                      87 10 50 84 88 10 10 84 94 86 60 90 65)])
     (helpers/make-team "Real Madrid"
-                       {:goalkeeper [(helpers/make-player 1 "Iker Casillas"
-                                                          86 95 40 50 20 92 95 90 30 40 60 55 60)]
+                       [(helpers/make-player 1 "Iker Casillas" 1 "GK"
+                                                          86 95 40 50 20 92 95 90 30 40 60 55 60)
 
-                        :defense [(helpers/make-player 2 "Dani Carvajal"
+                        (helpers/make-player 2 "Dani Carvajal" 15 "RB"
                                                        83 10 82 78 65 10 10 75 78 70 75 84 75)
 
-                                  (helpers/make-player 3 "Pepe"
+                                  (helpers/make-player 3 "Pepe" 3 "CB"
                                                        83 10 86 65 55 10 10 82 60 55 90 72 80)
 
-                                  (helpers/make-player 4 "Sergio Ramos"
+                                  (helpers/make-player 4 "Sergio Ramos" 4 "CB"
                                                        89 10 88 70 72 10 10 85 70 65 88 78 85)
 
-                                  (helpers/make-player 5 "Marcelo"
-                                                       85 10 80 84 78 10 10 80 86 72 72 84 78)]
+                                  (helpers/make-player 5 "Marcelo" 12 "LB"
+                                                       85 10 80 84 78 10 10 80 86 72 72 84 78)
 
-                        :midfield [(helpers/make-player 6 "Sami Khedira"
+                        (helpers/make-player 6 "Sami Khedira" 6 "CDM"
                                                         86 10 84 78 75 10 10 80 74 70 86 72 82)
 
-                                   (helpers/make-player 7 "Luka Modric"
+                                   (helpers/make-player 7 "Luka Modric" 19 "LCM"
                                                         88 10 70 90 78 10 10 88 92 72 65 78 70)
 
-                                   (helpers/make-player 8 "Angel Di Maria"
-                                                        88 10 68 86 82 10 10 82 90 78 70 90 72)]
+                                   (helpers/make-player 8 "Angel Di Maria" 22 "LW"
+                                                        88 10 68 86 82 10 10 82 90 78 70 90 72)
 
-                        :attack [(helpers/make-player 9 "Cristiano Ronaldo"
+                        (helpers/make-player 9 "Cristiano Ronaldo" 7 "ST"
                                                       92 10 55 82 94 10 10 88 92 93 85 92 80)
 
-                                 (helpers/make-player 10 "Karim Benzema"
+                                 (helpers/make-player 10 "Karim Benzema" 9 "ST"
                                                       87 10 45 78 88 10 10 85 88 90 82 82 78)
 
-                                 (helpers/make-player 11 "Gareth Bale"
-                                                      91 10 60 82 90 10 10 84 88 90 80 94 82)]})))
+                                 (helpers/make-player 11 "Gareth Bale" 11 "RW"
+                                                      91 10 60 82 90 10 10 84 88 90 80 94 82)])))
 
 (facts "Testing helpers/make-match function"
        (fact "Make match with provided two team"
            (with-redefs [rand-nth (fn [coll] (second coll))]
              (helpers/make-match (helpers/make-team "Barcelona"
-                                 {:goalkeeper [{:a "a"}]
-                                  :defense [{:b "b"} {:b "b"} {:b "b"} {:b "b"}]
-                                  :midfield [{:c "c"} {:c "c"} {:c "c"}]
-                                  :attack [{:e "e"} {:f "f"} {:g "g"}]})
+                                 [{:a "a" :position "GK"}
+                                  {:b "b" :position "RB"} {:b "b" :position "CB"}
+                                   {:b "b" :position "CB"} {:b "b" :position "LB"}
+                                  {:c "c" :position "CDM"} {:c "c" :position "CAM"} {:c "c" :position "CM"}
+                                  {:e "e" :position "ST"} {:f "f" :position "LW"} {:g "g" :position "RW"}])
                                  (helpers/make-team "Real Madrid"
-                                                    {:goalkeeper [{:a "a"}]
-                                                     :defense [{:b "b"} {:b "b"} {:b "b"} {:b "b"}]
-                                                     :midfield [{:c "c"} {:c "c"} {:c "c"}]
-                                                     :attack [{:d "d"} {:d "d"} {:d "d"}]})))
+                                                    [{:a "a" :position "GK"}
+                                                     {:b "b" :position "RB"} {:b "b" :position "CB"}
+                                                     {:b "b" :position "CB"} {:b "b" :position "LB"}
+                                                     {:c "c" :position "CDM"} {:c "c" :position "CAM"} {:c "c" :position "CM"}
+                                                     {:d "d" :position "ST"} {:d "d" :position "LW"} {:d "d" :position "RW"}])))
              =>
              {:home {:team {:name "Barcelona"
                             :formation {:goalkeeper 1 :defense 4 :midfield 3 :attack 3}
-                            :players {:goalkeeper [{:a "a"}]
-                                      :defense [{:b "b"} {:b "b"} {:b "b"} {:b "b"}]
-                                      :midfield [{:c "c"} {:c "c"} {:c "c"}]
-                                      :attack [{:e "e"} {:f "f"} {:g "g"}]}
+                            :players {:goalkeeper [{:a "a" :position "GK"}]
+                                      :defense [{:b "b" :position "RB"} {:b "b" :position "CB"}
+                                                {:b "b" :position "CB"} {:b "b" :position "LB"}]
+                                      :midfield [{:c "c" :position "CDM"} {:c "c" :position "CAM"} {:c "c" :position "CM"}]
+                                      :attack [{:e "e" :position "ST"} {:f "f" :position "LW"} {:g "g" :position "RW"}]}
                             :kicked-players []}
                      :goals 0}
               :away {:team {:name "Real Madrid"
                             :formation {:goalkeeper 1 :defense 4 :midfield 3 :attack 3}
-                            :players {:goalkeeper [{:a "a"}]
-                                      :defense [{:b "b"} {:b "b"} {:b "b"} {:b "b"}]
-                                      :midfield [{:c "c"} {:c "c"} {:c "c"}]
-                                      :attack [{:d "d"} {:d "d"} {:d "d"}]}
+                            :players {:goalkeeper [{:a "a" :position "GK"}]
+                                      :defense [{:b "b" :position "RB"} {:b "b" :position "CB"}
+                                                {:b "b" :position "CB"} {:b "b" :position "LB"}]
+                                      :midfield [{:c "c" :position "CDM"} {:c "c" :position "CAM"} {:c "c" :position "CM"}]
+                                      :attack [{:d "d" :position "ST"} {:d "d" :position "LW"} {:d "d" :position "RW"}]}
                             :kicked-players []}
                      :goals 0}
               :minute 0
@@ -171,7 +177,7 @@
               :possession :home
               :zone :midfield
               :phase :resume
-              :ball-holder {:f "f"}
+              :ball-holder {:f "f" :position "LW"}
               :log {:home [] :away []}}))
 
 (facts "Testing helpers/wrap-return function"
@@ -397,31 +403,31 @@
        (fact "Used to find best player from team in possession to take event. If provided event is :shot, player with
        highest :finishing attribute value is picked, else player with highest :passing attribute value is picked."
              (helpers/choose-pl-for-event mock-match-test-players :shot)
-             => {:finishing 88, :good-passes 0, :skill 87, :goals 0, :positioning 85, :speed 85,
+             => {:finishing 88, :good-passes 0, :skill 87, :goals 0, :position "CB", :positioning 85, :speed 85,
               :duels-won 0, :shot-power 68, :name "Gerard Pique", :red-card 0, :crosses 0,
               :shots-on-goal 0, :passes 0, :shots 0, :passing 75, :reflexes 10, :defense 88,
-              :strength 65, :offsides 0, :handling 10, :technique 72, :id 14, :yellow-cards 0,
+              :shirt-num 3, :strength 65, :offsides 0, :handling 10, :technique 72, :id 14, :yellow-cards 0,
               :goal-keeping 10, :duels 0, :fouls 0, :attack 70, :saves 0}
 
              (helpers/choose-pl-for-event mock-match-test-players :pass)
              =>
-             {:finishing 65, :good-passes 0, :skill 90, :goals 0, :positioning 90, :speed 70,
+             {:finishing 65, :good-passes 0, :skill 90, :goals 0, :position "RCM", :positioning 90, :speed 70,
               :duels-won 0, :shot-power 72, :name "Xavi", :red-card 0, :crosses 0,
               :shots-on-goal 0, :passes 0, :shots 0, :passing 94, :reflexes 10, :defense 68,
-              :strength 65, :offsides 0, :handling 10, :technique 94, :id 18, :yellow-cards 0,
+              :shirt-num 6, :strength 65, :offsides 0, :handling 10, :technique 94, :id 18, :yellow-cards 0,
               :goal-keeping 10, :duels 0, :fouls 0, :attack 78, :saves 0}
 
              (helpers/choose-pl-for-event (assoc mock-match-test-players :possession :away) :shot)
-             => {:finishing 90, :good-passes 0, :skill 83, :goals 0, :positioning 82, :speed 80,
+             => {:finishing 90, :good-passes 0, :skill 83, :goals 0, :position "CB", :positioning 82, :speed 80,
                  :duels-won 0, :shot-power 55, :name "Pepe", :red-card 0, :crosses 0,
-                 :shots-on-goal 0, :passes 0, :shots 0, :passing 65, :reflexes 10, :defense 86,
+                 :shirt-num 3, :shots-on-goal 0, :passes 0, :shots 0, :passing 65, :reflexes 10, :defense 86,
                  :strength 72, :offsides 0, :handling 10, :technique 60, :id 3, :yellow-cards 0,
                  :goal-keeping 10, :duels 0, :fouls 0, :attack 55, :saves 0}
 
              (helpers/choose-pl-for-event (assoc mock-match-test-players :possession :away) :pass)
-             => {:finishing 65, :good-passes 0, :skill 88, :goals 0, :positioning 88, :speed 70,
+             => {:finishing 65, :good-passes 0, :skill 88, :goals 0, :position "LCM", :positioning 88, :speed 70,
                  :duels-won 0, :shot-power 72, :name "Luka Modric", :red-card 0, :crosses 0,
-                 :shots-on-goal 0, :passes 0, :shots 0, :passing 90, :reflexes 10, :defense 70,
+                 :shirt-num 19, :shots-on-goal 0, :passes 0, :shots 0, :passing 90, :reflexes 10, :defense 70,
                  :strength 78, :offsides 0, :handling 10, :technique 92, :id 7, :yellow-cards 0,
                  :goal-keeping 10, :duels 0, :fouls 0, :attack 78, :saves 0}))
 
