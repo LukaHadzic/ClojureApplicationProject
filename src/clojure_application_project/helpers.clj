@@ -41,8 +41,9 @@
      :kicked-players []}))
 
 (defn make-match
-  [home away]
-  (let [state {:home        {:team home :goals 0}
+  [match-id home away]
+  (let [state {:id match-id
+               :home        {:team home :goals 0}
                :away        {:team away :goals 0}
                :minute      0
                :time        0
@@ -50,12 +51,29 @@
                :zone        :midfield ;PROMENJENO UMESTO :attack da bude :midfield
                :phase       :resume
                :ball-holder {}
-               :log         {:home [] :away []}}
+               :log         {:home [] :away []}
+               :events      []}
         state (assoc state :ball-holder (rand-nth (get-in state [(:possession state) :team :players :attack])))]
     state))
 
+(defn add-event
+  [state team event outcome primary-pl secondary-pl]
+  (let [t (int (:time state))]
+  (update state :events
+          (fn [events]
+            (conj events {:seq (inc (count events))
+                          :team team
+                          :event event
+                          :outcome outcome
+                          :primary-pl primary-pl
+                          :secondary-pl secondary-pl
+                          :minute (quot t 60)
+                          :seconds (rem t 60)})))))
+
+;(defn event-name)
+
 (defn make-match-debug
-  [home away]
+  [match-id home away]
   (let [state {:home {:team home :goals 0}
                :away {:team away :goals 0}
                :minute 0
@@ -253,7 +271,7 @@
 ;(prn "NBHS: is-forward" is-forward)
     ;(prn "NBHS: next-zone-temp" next-zone-temp)
     (if player
-      {:team team :zone zone :player player :opposite? opposite?} ;PROMENJENO Umesto :opposite? false stavljeno :opposite? opposite?
+      {:team team :zone zone :player player} ;PROMENJENO Umesto :opposite? false stavljeno :opposite? opposite?
       (let [opp-team (opposite-team team)
             opp-zone (resolve-player-zone (get pure-opp-zone-map zone))
             opp-player (rand-player state opp-team opp-zone)]
@@ -262,7 +280,7 @@
         ;(prn "NBHS: opp-player" opp-player)
         (if opp-player
           (do
-            {:team opp-team :zone opp-zone :player opp-player :opposite? true})
+            {:team opp-team :zone opp-zone :player opp-player})
         ;Mozda proslediti opp-zone a ne zone?
           ;Treba staviti guard-ove za end-zones da
           ; ne moze sledeca da bude nil, uvek
@@ -280,7 +298,7 @@
 ;(prn "Ulazi se u forced pick")
                 (let [forced-opp-player (rand-nth (players-in-zones state from-team [:goalkeeper]))]
 ;(prn "Odabrano je:" forced-opp-player)
-                  {:team from-team :zone :goalkeeper :player forced-opp-player :opposite? true})))
+                  {:team from-team :zone :goalkeeper :player forced-opp-player})))
 
             ;RADI
             ;(do

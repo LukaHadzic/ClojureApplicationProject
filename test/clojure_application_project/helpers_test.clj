@@ -61,16 +61,18 @@
                   :attack [{:id 20 :d "d"} {:id 21 :d "d"} {:id 22 :d "d"}]}
                  :kicked-players []}
           :goals 0}
+   :match-id 1
    :minute 0
    :time 0
    :possession :home
    :zone :midfield
    :phase :resume
+   :events []
    :ball-holder {:f "f"}
    :log {:home [] :away []}})
 
 (def mock-match-test-players
-  (helpers/make-match
+  (helpers/make-match 1
     (helpers/make-team "Barcelona"
                        [(helpers/make-player 12 "Victor Valdes" 1 "GK"
                                                           87 94 40 55 20 90 92 88 30 40 60 55 60)
@@ -139,9 +141,9 @@
                                                       91 10 60 82 90 10 10 84 88 90 80 94 82)])))
 
 (facts "Testing helpers/make-match function"
-       (fact "Make match with provided two team"
+       (fact "Make match with provided id and two teams"
            (with-redefs [rand-nth (fn [coll] (second coll))]
-             (helpers/make-match (helpers/make-team "Barcelona"
+             (helpers/make-match 1 (helpers/make-team "Barcelona"
                                  [{:a "a" :position "GK"}
                                   {:b "b" :position "RB"} {:b "b" :position "CB"}
                                    {:b "b" :position "CB"} {:b "b" :position "LB"}
@@ -172,13 +174,24 @@
                                       :attack [{:d "d" :position "ST"} {:d "d" :position "LW"} {:d "d" :position "RW"}]}
                             :kicked-players []}
                      :goals 0}
+              :id 1
               :minute 0
               :time 0
               :possession :home
               :zone :midfield
               :phase :resume
+              :events []
               :ball-holder {:f "f" :position "LW"}
               :log {:home [] :away []}}))
+
+(facts "Testing helpers/add-event function"
+       (fact "Add one event into match map"
+             (with-redefs [rand-nth (fn [coll] (first coll))]
+               (helpers/add-event (assoc mock-match-test-players :time 800) :away :shot :goal 7 10)
+               =>
+               (-> mock-match-test-players
+                   (assoc :time 800)
+                   (update-in [:events] conj {:seq 1 :team :away :event :shot :outcome :goal :primary-pl 7 :secondary-pl 10 :minute 13 :seconds 20})))))
 
 (facts "Testing helpers/wrap-return function"
        (fact "Wrap provided arguments into return map"
@@ -347,27 +360,27 @@
                            helpers/rand-player (fn [a b c] {:id 13 :b "b"})]
                (helpers/new-ball-holder-safe
                  mock-match-test :home :attack))
-             => {:team :home :zone :attack :player {:id 9 :e "e"} :opposite? false}
+             => {:team :home :zone :attack :player {:id 9 :e "e"}}
 
              (with-redefs [rand-nth (fn [coll] (last coll))]
                (helpers/new-ball-holder-safe
                  (-> mock-match-test
                      (assoc-in [:home :team :players :defense] [])
                      (assoc-in [:away :team :players :attack] [])) :home :defense))
-             => {:team :home :zone :goalkeeper :player {:id 1 :a "a"} :opposite? false}
+             => {:team :home :zone :goalkeeper :player {:id 1 :a "a"}}
 
              (with-redefs [rand-nth (fn [coll] (last coll))]
                (helpers/new-ball-holder-safe
                  (-> mock-match-test
                      (assoc-in [:home :team :players :attack] [])) :home :penalty-box))
-             => {:team :away :zone :goalkeeper :player {:id 12 :a "a"} :opposite? true}
+             => {:team :away :zone :goalkeeper :player {:id 12 :a "a"}}
 
              (with-redefs [rand-nth (fn [coll] (last coll))]
                (helpers/new-ball-holder-safe
                  (-> mock-match-test
                      (assoc-in [:home :team :players :attack] [])
                      (assoc-in [:away :team :players :defense] [])) :home :penalty-box))
-             => {:team :away :zone :goalkeeper :player {:id 12 :a "a"} :opposite? true}
+             => {:team :away :zone :goalkeeper :player {:id 12 :a "a"}}
 
              ;(with-redefs [rand-nth (fn [coll] (last coll))]
              ;  (helpers/new-ball-holder-safe

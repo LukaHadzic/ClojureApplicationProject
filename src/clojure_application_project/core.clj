@@ -1,10 +1,14 @@
 (ns clojure-application-project.core
-  (:gen-class) (:require [clojure-application-project.db :as db]
-                         [clojure-application-project.events :as events]
-                         [clojure-application-project.helpers :as helpers]))
+  (:gen-class)
+  (:require [reitit.ring :as ring]
+            [ring.adapter.jetty :refer [run-jetty]]
+            [muuntaja.core :as m]
+            [reitit.ring.middleware.muuntaja :as muuntaja]
+            [clojure-application-project.events :as events]
+            [clojure-application-project.helpers :as helpers]))
 
 (def el-classico
-  (helpers/make-match
+  (helpers/make-match 1
     (helpers/make-team "Real Madrid"
                        [(helpers/make-player 1 "Iker Casillas" 1 "GK"
                                                           86 95 40 50 20 92 95 90 30 40 60 55 60)
@@ -80,6 +84,7 @@
     (if (nil? new-state)
       (println "new state je nil")
       (do
+        ;(println (last (:events new-state)))
         ;(println (str "Ball holder: " (:name (:ball-holder state))))
         ;(println (str "Possession: " (:possession state)))
         ;(println (str "Time: " (:time state)))
@@ -109,12 +114,31 @@
           curr-state)
         (recur (simulate-event curr-state))))))
 
-;(defn simulate-n-times
-;  []
-;  (loop [i 0]
-;    (when (< i 10000)
-;      (do (simulate-match el-classico)
-;          (recur (inc i))))))
+(defn simulate-match-safe
+  [state seed]
+  (let [rng (java.util.Random. seed)]))
+
+(def app
+  (ring/ring-handler
+    (ring/router
+      [["/api/calculate"
+        {:post {:handler (fn [{:keys [body-params]}]
+                           {:status 200
+                            :body (simulate-match body-params)})}}]]
+      {:data {:muuntaja m/instance
+              :middleware [muuntaja/format-middleware]}})))
+
+(defn -main [& _]
+  (run-jetty app {:port 8081 :join? true}))
+
+(defn simulate-n-times
+  [n]
+  (loop [i 0]
+    (when (< i n)
+      (do (simulate-match el-classico)
+          (println (str i "- Trenutni broj simulacije"))
+          (recur (inc i))))))
+
 
 
 ;(def el-class-fin

@@ -22,6 +22,7 @@
             (helpers/inc-events team ball-holder-id [:shots :shots-on-goal :goals])
             (update-in [:log team] conj event)
             (update-in [:log new-possession] conj :conceded-goal)
+            (helpers/add-event team :shot :goal ball-holder-id (:id updated-ball-holder))
             (update-in [team :goals] + 1)
             (assoc :zone :attack)
             (assoc :phase :resume)
@@ -32,6 +33,7 @@
             (helpers/inc-events team ball-holder-id [:shots])
             (update-in [:log team] conj :miss)
             (update-in [:log new-possession] conj :shot-ball-won)
+            (helpers/add-event team :shot :miss ball-holder-id (:id updated-ball-holder))
             (assoc :zone :goalkeeper)
             (assoc :phase :goal-out)
             (assoc :ball-holder updated-ball-holder)
@@ -62,7 +64,8 @@
           (assoc :zone :attack)
           (assoc :phase :corner)
           (update-in [:log opp-team] conj :shot-saved-corner)
-          (update-in [:log curr-team] conj :corner))
+          (update-in [:log curr-team] conj :corner)
+          (helpers/add-event curr-team :shot :saved-corner ball-holder-id nil))
       (if (helpers/catch? ball-holder goalkeeper) ; Da li ce lopta nakon parade ostati kod golmana ili otici kod nekog u odbrani
         (-> state
             (assoc :possession opp-team)
@@ -72,8 +75,9 @@
             (assoc :zone :goalkeeper)
             (assoc :phase :goalkeeper)
             (update-in [:log opp-team] conj :shot-saved)
-            (update-in [:log curr-team] conj :miss))
-        (let [{team :team zone :zone player :player opposite :opposite?} (helpers/new-ball-holder-safe state opp-team :defense)]
+            (update-in [:log curr-team] conj :miss)
+            (helpers/add-event curr-team :shot :saved-catch ball-holder-id goalkeeper-id))
+        (let [{team :team zone :zone player :player} (helpers/new-ball-holder-safe state opp-team :defense)]
         (-> state
             (assoc :possession team)
             (helpers/inc-events curr-team ball-holder-id [:shots-on-goal :shots]) ;PROMENJENO umesto team i player curr-team i ball-holder
@@ -82,7 +86,8 @@
             (assoc :zone zone)
             (assoc :phase zone)
             (update-in [:log opp-team] conj :shot-saved)
-            (update-in [:log curr-team] conj :miss)))))))
+            (update-in [:log curr-team] conj :miss)
+            (helpers/add-event curr-team :shot :blocked ball-holder-id (:id player))))))))
 
 
 (declare get-shot-duration)
@@ -164,11 +169,13 @@
         new-state (if is-pass-good?
                     (-> state
                         (helpers/inc-events curr-team ball-holder-id [:passes :good-passes])
-                        (update-in [:log pass-end-team] conj :pass))
+                        (update-in [:log pass-end-team] conj :pass)
+                        (helpers/add-event curr-team :pass :good ball-holder-id (:id pass-end-player)))
                     (-> state
                         (helpers/inc-events curr-team ball-holder-id [:passes])
                         (update-in [:log pass-end-team] conj :pass-ball-won)
-                        (update-in [:log (helpers/opposite-team pass-end-team)] conj :pass-ball-lost)))]
+                        (update-in [:log (helpers/opposite-team pass-end-team)] conj :pass-ball-lost)
+                        (helpers/add-event curr-team :pass :bad ball-holder-id (:id pass-end-player))))]
     (-> new-state
         (assoc :possession pass-end-team)
         (assoc :zone pass-end-zone)
@@ -206,38 +213,36 @@
     (helpers/wrap-return (finish-pass state team new-end-zone end-player :pass) pass-duration))) ;PROMENJENO - umesto zone-end stavljeno new-end-zone
 
 (declare get-pass-duration)
-(defn handle-good-pass
-  ;"Pass is good, choose player from pass-end zone for new ball holder"
+(defn handle-pass
+  ;"If pass is actually good, choose player from pass-end zone for new ball holder"
   [state zone-end]
   (let [team (:possession state)
         zone-begin (:zone state)
         {pass-end-team :team pass-end-zone :zone
-         pass-end-player :player opposite? :opposite?} (helpers/new-ball-holder-safe state team zone-end)]
+         pass-end-player :player} (helpers/new-ball-holder-safe state team zone-end)
+        actually-good? (= team pass-end-team)]
     (do
 ;(prn "Pozvao se handle-good-pass, new-holder: " (:name pass-end-player))
 ;(prn "PASS-END-TEAM: " pass-end-team)
 ;(prn "PASS-END-ZONE: " pass-end-zone)
 ;(prn "PASS-END-PLAYER: " (:name pass-end-player))
-      (if opposite?
-        (helpers/wrap-return (finish-pass state pass-end-team pass-end-zone pass-end-player false) (get-pass-duration zone-begin (helpers/opposite-zone pass-end-zone)))
-        (helpers/wrap-return (finish-pass state pass-end-team pass-end-zone pass-end-player true) (get-pass-duration zone-begin pass-end-zone))))))
+      (helpers/wrap-return (finish-pass state pass-end-team pass-end-zone pass-end-player actually-good?) (get-pass-duration zone-begin (if actually-good? pass-end-zone (helpers/opposite-zone pass-end-zone)))))))
 
-(declare get-pass-duration)
-(defn handle-bad-pass
-  [state zone-end]
-  (let [opp-team (helpers/opposite-team (:possession state))
-        zone-begin (:zone state)
-        opp-zone-end (helpers/opposite-zone zone-end)
-        {pass-end-team :team pass-end-zone :zone
-         pass-end-player :player opposite? :opposite?} (helpers/new-ball-holder-safe state opp-team opp-zone-end)]
-    (do
+;(declare get-pass-duration)
+;(defn handle-bad-pass
+;  [state zone-end]
+;  (let [opp-team (helpers/opposite-team (:possession state))
+;        zone-begin (:zone state)
+;        opp-zone-end (helpers/opposite-zone zone-end)
+;        {pass-end-team :team pass-end-zone :zone
+;         pass-end-player :player opposite? :opposite?} (helpers/new-ball-holder-safe state opp-team opp-zone-end)
+;         actually-good? (not= opp-team pass-end-team)]
+;    (do
       ;(prn "Pozvao se handle-bad-pass, new-holder:" (:name pass-end-player))
 ;(prn "PASS-END-TEAM: " pass-end-team)
 ;(prn "PASS-END-ZONE: " pass-end-zone)
 ;(prn "PASS-END-PLAYER: " (:name pass-end-player))
-      (if opposite?
-        (helpers/wrap-return (finish-pass state pass-end-team pass-end-zone pass-end-player true) (get-pass-duration zone-begin pass-end-zone))
-        (helpers/wrap-return (finish-pass state pass-end-team pass-end-zone pass-end-player false) (get-pass-duration zone-begin (helpers/opposite-zone pass-end-zone)))))))
+;        (helpers/wrap-return (finish-pass state pass-end-team pass-end-zone pass-end-player actually-good?) (get-pass-duration zone-begin (if actually-good? pass-end-zone (helpers/opposite-zone pass-end-zone)))))))
 
 (defn offside
   [state]
@@ -245,16 +250,18 @@
         old-possession (:possession state)
         new-zone :defense
         old-zone :attack
+        old-holder-id (:id (:ball-holder state))
         new-holder (helpers/new-ball-holder-resume-game state new-possession new-zone)
         offside-holder-id (:id (helpers/new-ball-holder-resume-game state old-possession old-zone))]
     (-> state
-        (helpers/inc-events old-possession (:id (:ball-holder state)) [:passes])
+        (helpers/inc-events old-possession old-holder-id [:passes])
         (helpers/inc-events old-possession offside-holder-id [:offsides])
         (assoc :possession new-possession)
         (assoc :ball-holder new-holder)
         (assoc :zone :defense)
         (assoc :phase :offside)
-        (update-in [:log old-possession] conj :offside))))
+        (update-in [:log old-possession] conj :offside)
+        (helpers/add-event old-possession :pass :offside old-holder-id offside-holder-id))))
 
 (defn out ;Upada se u petlju, mora da se ustanovi da je out pa tek onda da se izvede
   [state zone-end] ;Kada se izvede ustanovi se da je izveden
@@ -270,7 +277,8 @@
         (assoc :zone new-zone)
         (assoc :phase :out)
         (update-in [:log old-possession] conj :out-ball-lost)
-        (update-in [:log new-possession] conj :out-ball-won))))
+        (update-in [:log new-possession] conj :out-ball-won)
+        (helpers/add-event old-possession :pass :out ball-holder-id (:id new-ball-holder)))))
 
 (declare get-pass-duration)
 (defn pass ;Za izvodjenje out-a napraviti pass-no-offside koji je veoma slicna fja
@@ -296,9 +304,7 @@
                   pass-duration (+ (rand) (get-pass-duration zone-begin zone-end))]
               (helpers/wrap-return (out state zone-end) pass-duration)))
           ;(out state zone-end)
-          (if (helpers/pass? zone-begin zone-end)
-              (handle-good-pass state zone-end)
-              (handle-bad-pass state zone-end)))))))
+          (handle-pass state zone-end))))))
 
 (defn pass-no-offside
   [state]
@@ -319,9 +325,7 @@
          (helpers/out? ball-holder))
       (let [pass-duration (+ (rand) (get-pass-duration zone-begin zone-end))]
         (helpers/wrap-return (out state zone-end) pass-duration))
-      (if (helpers/pass? zone-begin zone-end)
-        (handle-good-pass state zone-end)
-        (handle-bad-pass state zone-end)))))
+      (handle-pass state zone-end))))
       ;(let [new-state
       ;      (if (helpers/pass? zone-begin zone-end)
       ;        (-> state
@@ -371,10 +375,13 @@
             (helpers/inc-events team player-id [:duels :yellow-cards :red-card])
             (update-in [:log team] conj :yellow-card)
             (update-in [:log team] conj :red-card)
+            (helpers/add-event team :card :yellow-red-card player-id nil)
+            ;(helpers/add-event team :card :red-card player-id player-id)
             (kick-player team player-id))
         (-> state
             (helpers/inc-events team player-id [:duels :red-card])
             (update-in [:log team] conj :red-card)
+            (helpers/add-event team :card :red-card player-id nil)
             (kick-player team player-id)))
       ;(if (and (> (rand) 0.01) (< (rand) 0.15))
       (if (= card :yellow)
@@ -383,10 +390,13 @@
               (helpers/inc-events team player-id [:duels :yellow-cards :red-card])
               (update-in [:log team] conj :yellow-card)
               (update-in [:log team] conj :red-card)
+              (helpers/add-event team :card :yellow-red-card player-id nil)
+              ;(helpers/add-event team :card :red-card player-id player-id)
               (kick-player team player-id))
           (-> state
               (helpers/inc-events team player-id [:yellow-cards])
-              (update-in [:log team] conj :yellow-card)))
+              (update-in [:log team] conj :yellow-card)
+              (helpers/add-event team :card :yellow-card player-id nil)))
         state))))
 
 (defn update-duel
@@ -454,6 +464,7 @@
             (helpers/inc-events diff-team (:id opp-player) [:duels])
             (update-in [:log current-team] conj :duel-won :cross) ;PROMENJENO da se upise i :cross
             (update-in [:log diff-team] conj :duel-lost)
+            (helpers/add-event current-team :duel :cross (:id (:ball-holder state)) (:id opp-player))
             (assoc :zone (helpers/next-zone (:zone state)))
             (assoc :phase (helpers/next-zone (:zone state))))
         (-> state
@@ -461,7 +472,9 @@
             (helpers/inc-events current-team (:id (:ball-holder state)) [:duels :duels-won])
             (helpers/inc-events diff-team (:id opp-player) [:duels])
             (update-in [:log current-team] conj :duel-won)
-            (update-in [:log diff-team] conj :duel-lost))))
+            (update-in [:log diff-team] conj :duel-lost)
+            (helpers/add-event current-team :duel :won (:id (:ball-holder state)) (:id opp-player))
+            )))
     (let [old-possession (:possession state)
           new-possession (helpers/opposite-team old-possession)
           prev-ball-holder-id (:id (:ball-holder state))
@@ -475,6 +488,7 @@
           (helpers/inc-events old-possession prev-ball-holder-id [:duels])
           (update-in [:log old-possession] conj :duel-lost)
           (update-in [:log new-possession] conj :duel-won)
+          (helpers/add-event old-possession :duel :lost prev-ball-holder-id (:id opp-player))
           (assoc :zone new-zone)
           (assoc :phase new-zone)))))
 
@@ -493,24 +507,33 @@
 (defn resume-penalty
   [state]
   (let [zone (:zone state)
-        event (event-mapper (helpers/choose-resume-event zone))]
+        event (event-mapper (helpers/choose-resume-event zone))
+        curr-team (:possession state)
+        taker (helpers/choose-pl-for-event state event)]
     (-> state
-        (assoc :ball-holder (helpers/choose-pl-for-event state event))
+        (assoc :ball-holder taker)
+        (helpers/add-event curr-team :penalty-taker nil (:id taker) nil)
         (event))))
 
 (defn resume-corner
   [state]
-  (let [event (event-mapper (helpers/choose-resume-event :corner))]
+  (let [event (event-mapper (helpers/choose-resume-event :corner))
+        curr-team (:possession state)
+        taker (helpers/choose-pl-for-event state event)]
     (-> state
-        (assoc :ball-holder (helpers/choose-pl-for-event state event))
+        (assoc :ball-holder taker)
+        (helpers/add-event curr-team :corner-taker nil (:id taker) nil)
         (event))))
 
 (defn resume-foul
   [state]
   (let [zone (:zone state)
-        event (event-mapper (helpers/choose-resume-event zone))]
+        curr-team (:possession state)
+        event (event-mapper (helpers/choose-resume-event zone))
+        taker (helpers/choose-pl-for-event state event)]
     (-> state
-        (assoc :ball-holder (helpers/choose-pl-for-event state event))
+        (assoc :ball-holder taker)
+        (helpers/add-event curr-team :foul-taker nil (:id taker) nil)
         (event))))
 
 (defn foul
@@ -522,36 +545,39 @@
     (if (helpers/foul-attack? ball-holder opp-player)
       (let [{should-get-card :get-card? card :card}
             (helpers/should-get-card? opp-player ball-holder)
-            new-state (if should-get-card
-                        (get-card state curr-team ball-holder card)
-                        state)]
-        (-> new-state
-            (assoc :ball-holder opp-player)
-            (helpers/inc-events curr-team (:id ball-holder) [:fouls :duels])
-            (helpers/inc-events opp-team (:id opp-player) [:duels :duels-won])
-            (assoc :possession opp-team)
-            (assoc :zone new-zone)
-            (assoc :phase :foul)
-            (update-in [:log curr-team] conj :foul)
-            (update-in [:log opp-team] conj :fouled)))
+            new-state (-> state
+                          (assoc :ball-holder opp-player)
+                          (helpers/inc-events curr-team (:id ball-holder) [:fouls :duels])
+                          (helpers/inc-events opp-team (:id opp-player) [:duels :duels-won])
+                          (assoc :possession opp-team)
+                          (assoc :zone new-zone)
+                          (assoc :phase :foul)
+                          (update-in [:log curr-team] conj :foul)
+                          (update-in [:log opp-team] conj :fouled)
+                          (helpers/add-event curr-team :duel :foul (:id ball-holder) (:id opp-player)))]
+        (if should-get-card
+          (get-card new-state curr-team ball-holder card)
+          new-state))
       (let [{should-get-card :get-card? card :card}
             (helpers/should-get-card? ball-holder opp-player)
-            new-state (if should-get-card
-                        (get-card state opp-team opp-player card)
-                        state)]
-        (if (helpers/penalty? new-state)
-            (-> new-state
-                (helpers/inc-events curr-team (:id ball-holder) [:duels :duels-won])
-                (helpers/inc-events opp-team (:id opp-player) [:duels :fouls])
-                (assoc :phase :penalty)
-                (update-in [:log curr-team] conj :fouled-penalty)
-                (update-in [:log opp-team] conj :foul-penalty))
-            (-> new-state
-                (helpers/inc-events curr-team (:id ball-holder) [:duels :duels-won])
-                (helpers/inc-events opp-team (:id opp-player) [:duels :fouls])
-                (assoc :phase :foul)
-                (update-in [:log curr-team] conj :fouled)
-                (update-in [:log opp-team] conj :foul)))))))
+            new-state (if (helpers/penalty? state)
+                        (-> state
+                            (helpers/inc-events curr-team (:id ball-holder) [:duels :duels-won])
+                            (helpers/inc-events opp-team (:id opp-player) [:duels :fouls])
+                            (assoc :phase :penalty)
+                            (update-in [:log curr-team] conj :fouled-penalty)
+                            (update-in [:log opp-team] conj :foul-penalty)
+                            (helpers/add-event curr-team :duel :penalty (:id ball-holder) (:id opp-player)))
+                        (-> state
+                            (helpers/inc-events curr-team (:id ball-holder) [:duels :duels-won])
+                            (helpers/inc-events opp-team (:id opp-player) [:duels :fouls])
+                            (assoc :phase :foul)
+                            (update-in [:log curr-team] conj :fouled)
+                            (update-in [:log opp-team] conj :foul)
+                            (helpers/add-event curr-team :duel :fouled (:id ball-holder) (:id opp-player))))]
+        (if should-get-card
+          (get-card new-state opp-team opp-player card)
+          new-state)))))
 
 (declare get-duel-duration)
 (declare get-cross-duration)
@@ -580,6 +606,7 @@
         (helpers/wrap-return
           (-> state
               (update-in [:log current-team] conj :cross)
+              (helpers/add-event current-team :cross :success (:id ball-holder) nil)
               (assoc :zone next-zone)
               (assoc :phase next-zone)
               (helpers/inc-events current-team (:id ball-holder) [:crosses]))
