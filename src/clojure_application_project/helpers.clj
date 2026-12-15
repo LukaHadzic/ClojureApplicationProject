@@ -1,4 +1,6 @@
-(ns clojure-application-project.helpers)
+(ns clojure-application-project.helpers
+  (:refer-clojure :exclude [rand rand-int rand-nth])
+  (:require [clojure-application-project.rng :as rng]))
 
 (defn make-player
   [id name shirt-num position skill
@@ -53,7 +55,7 @@
                :ball-holder {}
                :log         {:home [] :away []}
                :events      []}
-        state (assoc state :ball-holder (rand-nth (get-in state [(:possession state) :team :players :attack])))]
+        state (assoc state :ball-holder (rng/rand-nth (get-in state [(:possession state) :team :players :attack])))]
     state))
 
 (defn add-event
@@ -82,7 +84,7 @@
                :zone :attack
                :ball-holder {}
                :log {:home [] :away []}}
-        state (assoc state :ball-holder (rand-nth (get-in state [(:possession state) :team :players :attack])))]
+        state (assoc state :ball-holder (rng/rand-nth (get-in state [(:possession state) :team :players :attack])))]
     state))
 
 (defn wrap-return
@@ -98,7 +100,7 @@
   [value-1 value-2]
   ; Nije dobro, sta ako je val-1 vece od val-2
   (let [total (+ value-1 value-2)
-        r (rand-int total)
+        r (rng/rand-int total)
         in-order? (< value-1 value-2)]
     (if in-order?
       (if (< r value-1)
@@ -198,11 +200,11 @@
 
 (defn rand-zone
   []
-  (rand-nth [:goalkeeper :defense :midfield :attack]))
+  (rng/rand-nth [:goalkeeper :defense :midfield :attack]))
 ;
 ;(defn new-ball-holder
 ;  [state]
-;  (rand-nth (get-in state [(:possession state) :team :players (:zone state)])))
+;  (rng/rand-nth (get-in state [(:possession state) :team :players (:zone state)])))
 
 (defn resolve-player-zone
   [zone]
@@ -225,12 +227,12 @@
   (let [curr-team (:possession state)
         curr-zone (:zone state)
         team (opposite-team curr-team)
-        zone (resolve-player-zone (rand-nth (get opposite-zones-map curr-zone)))]
-  (rand-nth (get-in state [team :team :players zone]))))
+        zone (resolve-player-zone (rng/rand-nth (get opposite-zones-map curr-zone)))]
+  (rng/rand-nth (get-in state [team :team :players zone]))))
 
 (defn rand-player
   [state team zone]
-  (let [ind (rand-int (+ 1 (get-in state [team :team :formation zone])))
+  (let [ind (rng/rand-int (+ 1 (get-in state [team :team :formation zone])))
         players-in-zone (get-in state [team :team :players (resolve-player-zone zone)])]
     (nth players-in-zone ind nil)))
 
@@ -243,7 +245,7 @@
                         ;    state team (map resolve-player-zone zones-seq)))
                         (get-in state [team :team :players zone]))]
     (if (seq players)
-      (rand-nth players)
+      (rng/rand-nth players)
       (new-ball-holder-resume-game state team (prev-zone zone)))))
 
 ;Problem je sto new-ball-holder-safe moze da izabere golmana ponovo - kako?
@@ -296,14 +298,14 @@
                                 team))]
               (do
 ;(prn "Ulazi se u forced pick")
-                (let [forced-opp-player (rand-nth (players-in-zones state from-team [:goalkeeper]))]
+                (let [forced-opp-player (rng/rand-nth (players-in-zones state from-team [:goalkeeper]))]
 ;(prn "Odabrano je:" forced-opp-player)
                   {:team from-team :zone :goalkeeper :player forced-opp-player})))
 
             ;RADI
             ;(do
             ;  (prn "Ulazi se u forced pick")
-            ;  (let [forced-opp-player (rand-nth (players-in-zones state opp-team [opp-zone]))]
+            ;  (let [forced-opp-player (rng/rand-nth (players-in-zones state opp-team [opp-zone]))]
             ;    (prn "Odabrano je:" forced-opp-player)
             ;    {:team opp-team :zone opp-zone :player forced-opp-player :opposite? true}))
             ;RADI
@@ -315,23 +317,23 @@
   "Does not allow player to pass himself"
   [state team zones]
   (let [zones-seq (if (coll? zones) zones [zones])
-        zone (resolve-player-zone (rand-nth zones-seq))
+        zone (resolve-player-zone (rng/rand-nth zones-seq))
         players (filter #(not= (:id %) (:id (:ball-holder state)))
                         ;(distinct
                         ;  (players-in-zones
                         ;    state team (map resolve-player-zone zones-seq)))
                         (get-in state [team :team :players zone]))]
     (when (seq players)
-      ;(rand-nth players))))
-      (rand-nth (conj players nil)))))
+      ;(rng/rand-nth players))))
+      (rng/rand-nth (conj players nil)))))
 
 
 (defn new-ball-holder-2
   "Give ball possession to another player"
   [state team zone]
   (if (= zone :offside)
-    (rand-nth (get-in state [team :team :players :defense]))
-    (rand-nth (get-in state [team :team :players zone]))))
+    (rng/rand-nth (get-in state [team :team :players :defense]))
+    (rng/rand-nth (get-in state [team :team :players zone]))))
 
 (defn get-team-players
   [team]
@@ -377,7 +379,7 @@
 
 (defn choose-resume-event
   [zone]
-  (let [r (rand)
+  (let [r (rng/rand)
         actions-probs (zone realiz-possib-map)]
     (loop [acc 0
            [[action prob] & rest] actions-probs]
@@ -437,7 +439,7 @@
   [from-zone]
   (let [targets (->> (from-zone pass-possibilities)
                      (sort-by val))
-        r (rand)]
+        r (rng/rand)]
     (loop [acc 0
            [[zone prob] & rest] targets]
       (let [new-acc (+ acc prob)]
@@ -464,7 +466,7 @@
                          (* 0.3 (:reflexes goalkeeper))
                          (* 0.2 (:handling goalkeeper)))
         save-prob  (- 1 (get-goal-prob (- shot-quality save-quality)))
-        r (rand)]
+        r (rng/rand)]
     (< r save-prob)))
 
 (defn shot-on-goal?
@@ -473,12 +475,12 @@
                          (* 0.3 (:technique shooter))
                          (* 0.2 (:shot-power shooter)))
         goal-prob (get-goal-prob (/ shot-quality 4))
-        r (rand)]
+        r (rng/rand)]
     (< r goal-prob)))
 
 (defn pass?
   [zone-begin zone-end]
-  (let [r (rand)
+  (let [r (rng/rand)
         prob (get-in good-pass-possibilities [zone-begin zone-end])]
     (< r prob)))
 
@@ -491,13 +493,13 @@
 
 (defn offside?
   [zone-from]
-  (let [r (rand)
+  (let [r (rng/rand)
         off-chance (get offside-chances zone-from)]
   (< r off-chance)))
 
 (defn out?
   [ball-holder]
-  (let [r (rand-int 100)
+  (let [r (rng/rand-int 100)
         pass-skill (:passing ball-holder)]
     (> r pass-skill)))
 
@@ -516,7 +518,7 @@
                          (* 0.3 (:technique opp-player))
                          (* 0.2 (:strength opp-player)))
         corner-prob  (get-goal-prob (- cross-quality defense-quality))
-        r (rand)]
+        r (rng/rand)]
     (< r corner-prob)))
 
 (defn foul-attack?
@@ -529,7 +531,7 @@
 (defn foul?
   "Greater the strength difference between players, greater the chance for foul."
   [ball-holder opp-player]
-  (let [r (rand-int 101)
+  (let [r (rng/rand-int 101)
         ball-holder-stgh (:strength ball-holder)
         opp-player-stgh (:strength opp-player)]
     (if (>= ball-holder-stgh opp-player-stgh)
@@ -549,7 +551,7 @@
                          (* 0.3 (:reflexes goalkeeper))
                          (* 0.2 (:handling goalkeeper)))
         corner-prob  (get-goal-prob (- shot-quality save-quality))
-        r (rand)]
+        r (rng/rand)]
     (< r corner-prob)))
 
 (defn catch?
@@ -561,7 +563,7 @@
                          (* 0.3 (:reflexes goalkeeper))
                          (* 0.2 (:handling goalkeeper)))
         catch-prob  (- 1 (get-goal-prob (- shot-quality save-quality)))
-        r (rand)]
+        r (rng/rand)]
     (< r catch-prob)))
 
 (defn inc-events
@@ -622,7 +624,7 @@
                          (* -0.25 (:speed fouled-player))
                          (* -0.15 (:technique fouled-player))))
         {red-card-prob :red yellow-card-prob :yellow} (get-card-prob foul-score)
-        r (rand)]
+        r (rng/rand)]
     (if (<= r red-card-prob)
       {:get-card? true :card :red}
       (if (<= r yellow-card-prob)
