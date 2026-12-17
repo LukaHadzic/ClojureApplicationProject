@@ -114,6 +114,7 @@
         (do
           (helpers/show-match-end curr-state)
           curr-state)
+        ;nil
         (recur (simulate-event curr-state))))))
 
 (defn simulate-match-seed
