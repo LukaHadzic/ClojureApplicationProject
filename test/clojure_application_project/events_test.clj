@@ -34,8 +34,10 @@
    :possession :home
    :zone :attack
    :phase :attack
+   :time 0
    :ball-holder {:id 11 :name "Gareth Bale" :goals 0 :shots 0 :shots-on-goal 0}
-   :log {:home [] :away []}})
+   :log {:home [] :away []}
+   :events[]})
 
 (facts "testing events/finish-shot function"
        (fact "Depending on if goal occurred, relevant attributes are updated and logs written. Shot isn't saved so
@@ -48,8 +50,10 @@
               :possession :away
               :zone :attack
               :phase :resume
+              :time 0
               :ball-holder {:id 22 :name "Neymar" :goals 0 :shots 0 :shots-on-goal 0}
-              :log {:home [:goal] :away [:conceded-goal]}}
+              :log {:home [:goal] :away [:conceded-goal]}
+                 :events [{:seq 1 :team :home :event :shot :outcome :goal :primary-pl 11 :secondary-pl 22 :minute 0 :seconds 0}]}
 
              (events/finish-shot mock-match-finish-shot :miss)
              => {:home {:team
@@ -59,8 +63,10 @@
               :possession :away
               :zone :goalkeeper
               :phase :goal-out
+                 :time 0
               :ball-holder {:id 12 :name "Victor Valdes" :goals 0 :shots 0 :shots-on-goal 0 :saves 0}
-              :log {:home [:miss] :away [:shot-ball-won]}}))
+              :log {:home [:miss] :away [:shot-ball-won]}
+                 :events [{:seq 1 :team :home :event :shot :outcome :miss :primary-pl 11 :secondary-pl 12 :minute 0 :seconds 0}]}))
 
 (facts "testing events/goal function"
        (fact "This function only calls finish-shot function with :goal provided."
@@ -72,8 +78,10 @@
                  :possession :away
                  :zone :attack
                  :phase :resume
+                 :time 0
                  :ball-holder {:id 22 :name "Neymar" :goals 0 :shots 0 :shots-on-goal 0}
-                 :log {:home [:goal] :away [:conceded-goal]}}))
+                 :log {:home [:goal] :away [:conceded-goal]}
+                 :events [{:seq 1 :team :home :event :shot :outcome :goal :primary-pl 11 :secondary-pl 22 :minute 0 :seconds 0}]}))
 
 (facts "testing events/miss function"
        (fact "This function only calls finish-shot function with :miss provided."
@@ -85,8 +93,10 @@
                  :possession :away
                  :zone :goalkeeper
                  :phase :goal-out
+                 :time 0
                  :ball-holder {:id 12 :name "Victor Valdes" :goals 0 :shots 0 :shots-on-goal 0 :saves 0}
-                 :log {:home [:miss] :away [:shot-ball-won]}}))
+                 :log {:home [:miss] :away [:shot-ball-won]}
+                 :events [{:seq 1 :team :home :event :shot :outcome :miss :primary-pl 11 :secondary-pl 12 :minute 0 :seconds 0}]}))
 
 (facts "testing events/shot-saved function"
        (fact "If corner happened, relevant match map attributes are updated. :possession opposite-team; :zone :attack; :phase :corner;
@@ -100,8 +110,10 @@
                    :possession :home
                    :zone :attack
                    :phase :corner
+                   :time 0
                    :ball-holder {:id 11 :name "Gareth Bale" :goals 0 :shots 1 :shots-on-goal 1}
-                   :log {:home [:corner] :away [:shot-saved-corner]}}))
+                   :log {:home [:corner] :away [:shot-saved-corner]}
+                   :events [{:seq 1 :team :home :event :shot :outcome :saved-corner :primary-pl 11 :secondary-pl nil :minute 0 :seconds 0}]}))
 
        (fact "If corner didn't happened, goalkeeper saved the shot and ball is still on the pitch. Relevant match map
        attributes are updated, goalkeeper caught the ball. :possession opposite-team; :zone :goalkeeper; :phase :goalkeeper;
@@ -116,8 +128,10 @@
                    :possession :away
                    :zone :goalkeeper
                    :phase :goalkeeper
+                   :time 0
                    :ball-holder {:id 12 :name "Victor Valdes" :goals 0 :shots 0 :shots-on-goal 0 :saves 1}
-                   :log {:home [:miss] :away [:shot-saved]}}))
+                   :log {:home [:miss] :away [:shot-saved]}
+                   :events [{:seq 1 :team :home :event :shot :outcome :saved-catch :primary-pl 11 :secondary-pl 12 :minute 0 :seconds 0}]}))
 
 
        (fact "If corner didn't happened, goalkeeper saved the shot and ball is still on the pitch. Goalkeeper didn't
@@ -129,7 +143,7 @@
                            ;helpers/new-ball-holder-safe (fn [state team zone]
                            ;                               {:team team :zone zone :player (first (get-in state [team :team :players zone])) :opposite? true})]
                            ;helpers/new-ball-holder (fn [_ _ _] {:id 14 :name "Gerard Pique"})]
-                           helpers/new-ball-holder-safe (fn [_ _ _] {:team :away :zone :defense :player {:id 14 :name "Gerard Pique"} :opposite? true})]
+                           helpers/new-ball-holder-safe (fn [_ _ _] {:team :away :zone :defense :player {:id 14 :name "Gerard Pique"}})]
                (events/shot-saved (update-in mock-match-finish-shot [:away :team :players] conj [:defense [{:id 14 :name "Gerard Pique"}]]))
                => {:home {:team
                           {:name "Real madrid" :players {:attack [{:id 11 :name "Gareth Bale" :goals 0 :shots 1 :shots-on-goal 1}]}} :goals 0}
@@ -140,8 +154,10 @@
                    :possession :away
                    :zone :defense
                    :phase :defense
+                   :time 0
                    :ball-holder {:id 14 :name "Gerard Pique"}
-                   :log {:home [:miss] :away [:shot-saved]}})))
+                   :log {:home [:miss] :away [:shot-saved]}
+                   :events [{:seq 1 :team :home :event :shot :outcome :blocked :primary-pl 11 :secondary-pl 14 :minute 0 :seconds 0}]})))
 
 (facts "Testing events/shot function"
        (fact "If shot is on target, function checks if it's saved or goal happened. First, goal happened and function
@@ -202,8 +218,10 @@
                  :possession :home
                  :zone :attack
                  :phase :attack
+                 :time 0
                  :ball-holder {:id 10 :name "Karim Benzema"}
-                 :log {:home [:pass] :away []}})
+                 :log {:home [:pass] :away []}
+                 :events [{:seq 1 :team :home :event :pass :outcome :good :primary-pl 11 :secondary-pl 10 :minute 0 :seconds 0}]})
 
        (fact "This function updates all of state data based on if pass is good or not. Now, pass is not good."
              (events/finish-pass (-> mock-match-finish-shot
@@ -217,8 +235,10 @@
                  :possession :away
                  :zone :goalkeeper
                  :phase :goalkeeper
+                 :time 0
                  :ball-holder {:id 12 :name "Victor Valdes" :goals 0 :shots 0 :shots-on-goal 0 :saves 0}
-                 :log {:home [:pass-ball-lost] :away [:pass-ball-won]}}))
+                 :log {:home [:pass-ball-lost] :away [:pass-ball-won]}
+                 :events [{:seq 1 :team :home :event :pass :outcome :bad :primary-pl 11 :secondary-pl 12 :minute 0 :seconds 0}]}))
 
 (facts "Testing events/resume-good-pass function"
        (fact "This function forces good pass - it's used to resume game, on kick off"
@@ -236,8 +256,10 @@
                    :possession :home
                    :zone :attack
                    :phase :attack
+                   :time 0
                    :ball-holder {:id 9 :name "Cristiano Ronaldo"}
-                   :log {:home [:pass] :away []}}
+                   :log {:home [:pass] :away []}
+                   :events [{:seq 1 :team :home :event :pass :outcome :good :primary-pl 11 :secondary-pl 9 :minute 0 :seconds 0}]}
                    :event-duration (roughly 1.2 1e-9)})))
 
        (fact "This function forces good pass - it's used to resume game, on kick off. If :penalty-box is provided as zone,
@@ -256,19 +278,20 @@
                                :possession :home
                                :zone :attack
                                :phase :attack
+                               :time 0
                                :ball-holder {:id 9 :name "Cristiano Ronaldo"}
-                               :log {:home [:pass] :away []}}
+                               :log {:home [:pass] :away []}
+                               :events [{:seq 1 :team :home :event :pass :outcome :good :primary-pl 11 :secondary-pl 9 :minute 0 :seconds 0}]}
                    :event-duration (roughly 1.2 1e-9)}))))
 
-(facts "Testing events/handle-good-pass function"
+(facts "Testing events/handle-pass function"
        (fact "If player from team in possession is picked for new ball holder it means that pass was good - finish-pass with true is called"
              (with-redefs [helpers/new-ball-holder-safe (fn [a b c]
                                                           {:team :home
                                                            :zone :attack
-                                                           :player {:id 9 :name "Cristiano Ronaldo"}
-                                                           :opposite? false})
+                                                           :player {:id 9 :name "Cristiano Ronaldo"}})
                            events/get-pass-duration (fn [a b] 0.7)]
-               (events/handle-good-pass
+               (events/handle-pass
                  (-> mock-match-finish-shot
                      (update-in [:home :team :players :attack 0] assoc :passes 0 :good-passes 0)
                      (update-in [:ball-holder] assoc :passes 0 :good-passes 0)) :attack)
@@ -279,17 +302,18 @@
                                      :possession :home
                                      :zone :attack
                                      :phase :attack
+                                     :time 0
                                      :ball-holder {:id 9 :name "Cristiano Ronaldo"}
-                                     :log {:home [:pass] :away []}}
+                                     :log {:home [:pass] :away []}
+                                     :events [{:seq 1 :team :home :event :pass :outcome :good :primary-pl 11 :secondary-pl 9 :minute 0 :seconds 0}]}
                          :event-duration 0.7}))
        (fact "If player from opposite team from team in possession is picked for new ball holder it means that pass was bad - finish-pass with false is called"
              (with-redefs [helpers/new-ball-holder-safe (fn [a b c]
                                                           {:team :away
                                                            :zone :defense
-                                                           :player {:id 13 :name "Dani Alves"}
-                                                           :opposite? true})
+                                                           :player {:id 13 :name "Dani Alves"}})
                            events/get-pass-duration (fn [a b] 1.5)]
-               (events/handle-good-pass
+               (events/handle-pass
                  (-> mock-match-finish-shot
                      (update-in [:home :team :players :attack 0] assoc :passes 0 :good-passes 0)
                      (update-in [:ball-holder] assoc :passes 0 :good-passes 0)) :attack)
@@ -300,42 +324,42 @@
                                      :possession :away
                                      :zone :defense
                                      :phase :defense
+                                     :time 0
                                      :ball-holder {:id 13 :name "Dani Alves"}
-                                     :log {:home [:pass-ball-lost] :away [:pass-ball-won]}}
-                         :event-duration 1.5})))
-
-(facts "Testing events/handle-bad-pass function"
-       (fact "If player from provided team is picked for new ball holder, it means that pass was bad for sure, and
-       finish-pass with false is called, with provided team's data"
+                                     :log {:home [:pass-ball-lost] :away [:pass-ball-won]}
+                                     :events [{:seq 1 :team :home :event :pass :outcome :bad :primary-pl 11 :secondary-pl 13 :minute 0 :seconds 0}]}
+                         :event-duration 1.5}))
+       (fact "If player from opposite team from team in possession is picked for new ball holder, it means that pass was bad for sure, and
+       finish-pass with false is called"
              (with-redefs [helpers/new-ball-holder-safe (fn [a b c]
                                                           {:team :away
                                                            :zone :defense
-                                                           :player {:id 13 :name "Dani Alves"}
-                                                           :opposite? false})
+                                                           :player {:id 13 :name "Dani Alves"}})
                            events/get-pass-duration (fn [a b] 1.8)]
-               (events/handle-bad-pass
+               (events/handle-pass
                  (-> mock-match-finish-shot
                      (update-in [:home :team :players :attack 0] assoc :passes 0 :good-passes 0)
                      (update-in [:ball-holder] assoc :passes 0 :good-passes 0)) :attack)
                => {:new-state {:home {:team
-                                            {:name "Real madrid" :players {:attack [{:id 11 :name "Gareth Bale" :passes 1 :good-passes 0 :goals 0 :shots 0 :shots-on-goal 0}]}} :goals 0}
-                                     :away {:team
-                                            {:name "Barcelona" :players {:goalkeeper [{:id 12 :name "Victor Valdes" :goals 0 :shots 0 :shots-on-goal 0 :saves 0}] :attack [{:id 22 :name "Neymar" :goals 0 :shots 0 :shots-on-goal 0}]}} :goals 0}
-                                     :possession :away
-                                     :zone :defense
-                                     :phase :defense
-                                     :ball-holder {:id 13 :name "Dani Alves"}
-                                     :log {:home [:pass-ball-lost] :away [:pass-ball-won]}}
-                         :event-duration 1.8}))
-       (fact "If player from provided team is not picked for new ball holder, it means that pass was not bad, and
-       finish-pass with true is called, with data of team in possession."
+                                      {:name "Real madrid" :players {:attack [{:id 11 :name "Gareth Bale" :passes 1 :good-passes 0 :goals 0 :shots 0 :shots-on-goal 0}]}} :goals 0}
+                               :away {:team
+                                      {:name "Barcelona" :players {:goalkeeper [{:id 12 :name "Victor Valdes" :goals 0 :shots 0 :shots-on-goal 0 :saves 0}] :attack [{:id 22 :name "Neymar" :goals 0 :shots 0 :shots-on-goal 0}]}} :goals 0}
+                               :possession :away
+                               :zone :defense
+                               :phase :defense
+                               :time 0
+                               :ball-holder {:id 13 :name "Dani Alves"}
+                               :log {:home [:pass-ball-lost] :away [:pass-ball-won]}
+                               :events [{:seq 1 :team :home :event :pass :outcome :bad :primary-pl 11 :secondary-pl 13 :minute 0 :seconds 0}]}
+                   :event-duration 1.8}))
+       (fact "If player from opposite team from team in possession is not picked for new ball holder, it means that
+       pass was not bad but good, and finish-pass with false is called"
              (with-redefs [helpers/new-ball-holder-safe (fn [a b c]
                                                           {:team :home
                                                            :zone :attack
-                                                           :player {:id 9 :name "Cristiano Ronaldo"}
-                                                           :opposite? true})
+                                                           :player {:id 9 :name "Cristiano Ronaldo"}})
                            events/get-pass-duration (fn [a b] 0.7)]
-               (events/handle-bad-pass
+               (events/handle-pass
                  (-> mock-match-finish-shot
                      (update-in [:home :team :players :attack 0] assoc :passes 0 :good-passes 0)
                      (update-in [:ball-holder] assoc :passes 0 :good-passes 0)) :attack)
@@ -346,14 +370,16 @@
                                :possession :home
                                :zone :attack
                                :phase :attack
+                               :time 0
                                :ball-holder {:id 9 :name "Cristiano Ronaldo"}
-                               :log {:home [:pass] :away []}}
+                               :log {:home [:pass] :away []}
+                               :events [{:seq 1 :team :home :event :pass :outcome :good :primary-pl 11 :secondary-pl 9 :minute 0 :seconds 0}]}
                    :event-duration 0.7})))
 
 (facts "Testing events/offside function"
        (fact "When offside occurr, pass was bad, possession is changed to opposite team from team in possession,
        zone where offside happen is opponent's defense, phase is set to offside, and new ball holder is picked from
-       opposite team's defense. In log of team which lost posession is written :offside. :offsides attribute is updated to
+       opposite team's defense. In log of team which lost possession is written :offside. :offsides attribute is updated to
        player who was in offside"
              (with-redefs [helpers/new-ball-holder-resume-game (fn [a b c]
                                                                  (if (= c :attack)
@@ -371,8 +397,10 @@
                  :possession :away
                  :zone :defense
                  :phase :offside
+                 :time 0
                  :ball-holder {:id 13 :name "Dani Alves"}
-                 :log {:home [:offside] :away []}}))
+                 :log {:home [:offside] :away []}
+                 :events [{:seq 1 :team :home :event :pass :outcome :offside :primary-pl 11 :secondary-pl 10 :minute 0 :seconds 0}]}))
 
 (facts "Testing events/out function"
        (fact "Pass was bad and possession is changed to opposite team from team in possession. :zone is set to opposite
@@ -390,8 +418,10 @@
                   :possession :away
                   :zone :defense
                   :phase :out
+                   :time 0
                   :ball-holder {:id 13 :name "Dani Alves"}
-                  :log {:home [:out-ball-lost] :away [:out-ball-won]}}))
+                  :log {:home [:out-ball-lost] :away [:out-ball-won]}
+                  :events [{:seq 1 :team :home :event :pass :outcome :out :primary-pl 11 :secondary-pl 13 :minute 0 :seconds 0}]}))
 
 (facts "Testing events/pass function"
        (fact "It's decided that offside occured, pass function just calls offside function"
@@ -426,7 +456,7 @@
                                                        (update-in [:ball-holder] assoc :passes 0 :good-passes 0)) :attack) 0.5)))
 
        (fact "If neither offside or out happened, this function checks if pass should be good. Now, pass should be good
-       so events/pass calls events/handle-good-pass function."
+       so events/pass calls events/handle-pass function to check that."
              (with-redefs [helpers/offside? (fn [a] false)
                            helpers/out? (fn [a] false)
                            helpers/pass? (fn [a b] true)
@@ -435,12 +465,11 @@
                            helpers/new-ball-holder-safe (fn [a b c]
                                                           {:team :home
                                                            :zone :attack
-                                                           :player {:id 10 :name "Karim Benzema"}
-                                                           :opposite? false})]
+                                                           :player {:id 10 :name "Karim Benzema"}})]
                (events/pass (-> mock-match-finish-shot
                                 (update-in [:home :team :players :attack 0] assoc :passes 0 :good-passes 0)
                                 (update-in [:ball-holder] assoc :passes 0 :good-passes 0)))
-               => (events/handle-good-pass (-> mock-match-finish-shot
+               => (events/handle-pass (-> mock-match-finish-shot
                                                (update-in [:home :team :players :attack 0] assoc :passes 0 :good-passes 0)
                                                (update-in [:ball-holder] assoc :passes 0 :good-passes 0)) :attack)))
 
@@ -454,19 +483,18 @@
                            helpers/new-ball-holder-safe (fn [a b c]
                                                           {:team :away
                                                            :zone :defense
-                                                           :player {:id 13 :name "Dani Alves"}
-                                                           :opposite? false})]
+                                                           :player {:id 13 :name "Dani Alves"}})]
                (events/pass (-> mock-match-finish-shot
                                 (update-in [:home :team :players :attack 0] assoc :passes 0 :good-passes 0)
                                 (update-in [:ball-holder] assoc :passes 0 :good-passes 0)))
-               => (events/handle-bad-pass (-> mock-match-finish-shot
+               => (events/handle-pass (-> mock-match-finish-shot
                                               (update-in [:home :team :players :attack 0] assoc :passes 0 :good-passes 0)
                                               (update-in [:ball-holder] assoc :passes 0 :good-passes 0)) :attack))))
 
 (facts "Testing events/pass-no-offside function. It should behave the same as the events/pass function, just without
 chance for offside to happen."
        (fact "It's decided that out didn't occur and that pass should be good, events/pass-no-offside function just
-       calls events/handle-good-pass function"
+       calls events/handle-pass function to chack that"
              (with-redefs [helpers/out? (fn [a] false)
                            helpers/pass? (fn [a b] true)
                            helpers/choose-pass-end-zone (fn [a] :attack)
@@ -475,17 +503,16 @@ chance for offside to happen."
                            helpers/new-ball-holder-safe (fn [a b c]
                                                           {:team :home
                                                            :zone :attack
-                                                           :player {:id 9 :name "Cristiano Ronaldo"}
-                                                           :opposite? false})]
+                                                           :player {:id 9 :name "Cristiano Ronaldo"}})]
                (events/pass-no-offside (-> mock-match-finish-shot
                                            (update-in [:home :team :players :attack 0] assoc :passes 0 :good-passes 0)
                                            (update-in [:ball-holder] assoc :passes 0 :good-passes 0)))
-               => (events/handle-good-pass (-> mock-match-finish-shot
+               => (events/handle-pass (-> mock-match-finish-shot
                                                (update-in [:home :team :players :attack 0] assoc :passes 0 :good-passes 0)
                                                (update-in [:ball-holder] assoc :passes 0 :good-passes 0)) :attack)))
 
        (fact "It's decided that out didn't occur and that pass should be bad, events/pass-no-offside function just
-       calls events/handle-bad-pass function"
+       calls events/handle-pass function to check that"
              (with-redefs [helpers/out? (fn [a] false)
                            helpers/pass? (fn [a b] false)
                            helpers/choose-pass-end-zone (fn [a] :attack)
@@ -494,12 +521,11 @@ chance for offside to happen."
                            helpers/new-ball-holder-safe (fn [a b c]
                                                           {:team :away
                                                            :zone :defense
-                                                           :player {:id 13 :name "Dani Alves"}
-                                                           :opposite? false})]
+                                                           :player {:id 13 :name "Dani Alves"}})]
                (events/pass-no-offside (-> mock-match-finish-shot
                                            (update-in [:home :team :players :attack 0] assoc :passes 0 :good-passes 0)
                                            (update-in [:ball-holder] assoc :passes 0 :good-passes 0)))
-               => (events/handle-bad-pass (-> mock-match-finish-shot
+               => (events/handle-pass (-> mock-match-finish-shot
                                               (update-in [:home :team :players :attack 0] assoc :passes 0 :good-passes 0)
                                               (update-in [:ball-holder] assoc :passes 0 :good-passes 0)) :attack)))
 
@@ -541,8 +567,10 @@ chance for offside to happen."
                    :possession :home
                    :zone :attack
                    :phase :attack
+                   :time 0
                    :ball-holder {:id 11 :name "Gareth Bale" :goals 0 :shots 0 :shots-on-goal 0}
-                   :log {:home [] :away []}})))
+                   :log {:home [] :away []}
+                   :events []})))
 
 (facts "Testing events/kick-player function"
        (fact "Player with provided id, from provided team is kicked to [team :team :kicked-players]. Note the side effect
@@ -561,8 +589,10 @@ chance for offside to happen."
                  :possession :home
                  :zone :attack
                  :phase :attack
+                 :time 0
                  :ball-holder {:id 11 :name "Gareth Bale" :goals 0 :shots 0 :shots-on-goal 0}
-                 :log {:home [] :away []}})
+                 :log {:home [] :away []}
+                 :events []})
        (fact "If goalkeeper is player that is kicked, automatically is called events/set-new-goalkeeper because there
        must be one goalkeeper per team."
              (with-redefs [helpers/choose-pl-max-attr (fn [a b] {:id 22 :name "Neymar" :goals 0 :shots 0 :shots-on-goal 0 :saves 0})]
@@ -579,8 +609,10 @@ chance for offside to happen."
                  :possession :home
                  :zone :attack
                  :phase :attack
+                 :time 0
                  :ball-holder {:id 11 :name "Gareth Bale" :goals 0 :shots 0 :shots-on-goal 0}
-                 :log {:home [] :away []}})))
+                 :log {:home [] :away []}
+                 :events []})))
 
 (facts "Testing events/get-card function"
        (fact "Player got red card. If player didn't have any yellow cards, only :red-card is updated and function calls
@@ -600,8 +632,10 @@ chance for offside to happen."
                 :possession :home
                 :zone :attack
                 :phase :attack
+                :time 0
                 :ball-holder {:id 11 :name "Gareth Bale" :goals 0 :shots 0 :shots-on-goal 0}
-                :log {:home [] :away [:red-card]}}
+                :log {:home [] :away [:red-card]}
+                :events [{:seq 1 :team :away :event :card :outcome :red-card :primary-pl 22 :secondary-pl nil :minute 0 :seconds 0}]}
 
              (events/get-card (update-in mock-match-finish-shot [:away :team :players :attack 0] assoc :duels 0 :yellow-cards 1 :red-card 0) :away {:id 22 :name "Neymar" :duels 0 :yellow-cards 1 :red-card 0} :red)
              =>
@@ -617,8 +651,10 @@ chance for offside to happen."
               :possession :home
               :zone :attack
               :phase :attack
+              :time 0
               :ball-holder {:id 11 :name "Gareth Bale" :goals 0 :shots 0 :shots-on-goal 0}
-              :log {:home [] :away [:yellow-card :red-card]}})
+              :log {:home [] :away [:yellow-card :red-card]}
+              :events [{:seq 1 :team :away :event :card :outcome :yellow-red-card :primary-pl 22 :secondary-pl nil :minute 0 :seconds 0}]})
 
        (fact "If player didn't have any yellow cards, and got yellow card, only :yellow-cards is updated."
              (events/get-card (update-in mock-match-finish-shot [:away :team :players :attack 0] assoc :yellow-cards 0 :red-card 0) :away {:id 22 :name "Neymar" :yellow-cards 0 :red-card 0} :yellow)
@@ -632,8 +668,10 @@ chance for offside to happen."
               :possession :home
               :zone :attack
               :phase :attack
+              :time 0
               :ball-holder {:id 11 :name "Gareth Bale" :goals 0 :shots 0 :shots-on-goal 0}
-              :log {:home [] :away [:yellow-card]}})
+              :log {:home [] :away [:yellow-card]}
+              :events [{:seq 1 :team :away :event :card :outcome :yellow-card :primary-pl 22 :secondary-pl nil :minute 0 :seconds 0}]})
 
        (fact "If player had one yellow card, and got another one, :yellow-cards and :red-card are updated and function
        calls events/kick player to kick player. :ball-holder map isn't updated - doesn't affect simulation."
@@ -651,8 +689,10 @@ chance for offside to happen."
               :possession :home
               :zone :attack
               :phase :attack
+              :time 0
               :ball-holder {:id 11 :name "Gareth Bale" :goals 0 :shots 0 :shots-on-goal 0}
-              :log {:home [] :away [:yellow-card :red-card]}}))
+              :log {:home [] :away [:yellow-card :red-card]}
+              :events [{:seq 1 :team :away :event :card :outcome :yellow-red-card :primary-pl 22 :secondary-pl nil :minute 0 :seconds 0}]}))
 
 (def mock-match-duel
   {:home {:team
@@ -667,8 +707,10 @@ chance for offside to happen."
    :possession :home
    :zone :attack
    :phase :attack
+   :time 0
    :ball-holder {:id 11 :name "Gareth Bale" :duels 0 :duels-won 0 :fouls 0 :crosses 0 :yellow-cards 0 :red-card 0}
-   :log {:home [] :away []}})
+   :log {:home [] :away []}
+   :events []})
 
 (facts "Testing events/update-duel function"
        (fact "If ball-holder won duel, it's :duels and :duels-won attributes are updated. Opponent's :duels attribute is
@@ -691,8 +733,10 @@ chance for offside to happen."
               :possession :home
               :zone :attack
               :phase :attack
+              :time 0
               :ball-holder {:id 11 :name "Gareth Bale" :duels 1 :duels-won 1 :fouls 0 :crosses 0 :yellow-cards 0 :red-card 0}
-              :log {:home [] :away []}})
+              :log {:home [] :away []}
+              :events []})
        (fact "If ball-holder lost duel, it's :duels attribute is updated. Opponent's :duels and :duels-won attributes are
        updated. This function doesn't update state map attributes, just player's."
              (events/update-duel mock-match-duel false {:id 13 :name "Dani Alves" :duels 0 :duels-won 0 :fouls 0 :crosses 0 :yellow-cards 0 :red-card 0})
@@ -713,8 +757,10 @@ chance for offside to happen."
               :possession :home
               :zone :attack
               :phase :attack
+              :time 0
               :ball-holder {:id 11 :name "Gareth Bale" :duels 1 :duels-won 0 :fouls 0 :crosses 0 :yellow-cards 0 :red-card 0}
-              :log {:home [] :away []}}))
+              :log {:home [] :away []}
+              :events []}))
 
 (facts "Testing events/finish-duel function"
        (fact "If duel is lost, player's corresponding attributes are updated, and state map's as well."
@@ -741,8 +787,10 @@ chance for offside to happen."
               :possession :away
               :zone :defense
               :phase :defense
+              :time 0
               :ball-holder {:id 13 :name "Dani Alves" :duels 1 :duels-won 1 :fouls 0 :crosses 0 :yellow-cards 0 :red-card 0}
-              :log {:home [:duel-lost] :away [:duel-won]}})
+              :log {:home [:duel-lost] :away [:duel-won]}
+              :events [{:seq 1 :team :home :event :duel :outcome :lost :primary-pl 11 :secondary-pl 13 :minute 0 :seconds 0}]})
 
        (fact "If duel is won, ball holder's corresponding attributes are updated, and state map's as well. Cross didn't happen."
              (events/finish-duel mock-match-duel true {:id 13 :name "Dani Alves" :duels 0 :duels-won 0 :fouls 0 :crosses 0 :yellow-cards 0 :red-card 0} false)
@@ -768,8 +816,10 @@ chance for offside to happen."
               :possession :home
               :zone :attack
               :phase :attack
+              :time 0
               :ball-holder {:id 11 :name "Gareth Bale" :duels 1 :duels-won 1 :fouls 0 :crosses 0 :yellow-cards 0 :red-card 0}
-              :log {:home [:duel-won] :away [:duel-lost]}})
+              :log {:home [:duel-won] :away [:duel-lost]}
+              :events [{:seq 1 :team :home :event :duel :outcome :won :primary-pl 11 :secondary-pl 13 :minute 0 :seconds 0}]})
 
        (fact "If duel is won, ball holder's corresponding attributes are updated, and state map's as well. Cross happened -
        :phase and :zone are set to next-zone in order. :ball-holder's attributes aren't updated - doesn't affect simulation."
@@ -787,8 +837,10 @@ chance for offside to happen."
               :possession :home
               :zone :penalty-box
               :phase :penalty-box
+              :time 0
               :ball-holder {:id 11 :name "Gareth Bale" :duels 1 :duels-won 1 :fouls 0 :crosses 1 :yellow-cards 0 :red-card 0}
-              :log {:home [:duel-won :cross] :away [:duel-lost]}}))
+              :log {:home [:duel-won :cross] :away [:duel-lost]}
+              :events [{:seq 1 :team :home :event :duel :outcome :cross :primary-pl 11 :secondary-pl 13 :minute 0 :seconds 0}]}))
 
 (facts "Testing events/duel-won function"
        (fact "This function just calls events/finish-duel function with true value provided for
@@ -817,7 +869,9 @@ chance for offside to happen."
                            rand (fn [] 0.18)
                            events/get-shot-duration (fn [a] 0.13)]
                (events/resume-penalty (assoc mock-match-finish-shot :phase :penalty))
-               => (events/shot mock-match-finish-shot)))
+               => (-> mock-match-finish-shot
+                      (helpers/add-event :home :penalty-taker nil 11 nil)
+                      (events/shot))))
 
        (fact "This function decides which event will occur in order to take penalty. Now, event is shot, and player is
        Gareth Bale, who now misses."
@@ -828,7 +882,9 @@ chance for offside to happen."
                            rand (fn [] 0.18)
                            events/get-shot-duration (fn [a] 0.13)]
                (events/resume-penalty (assoc mock-match-finish-shot :phase :penalty))
-               => (events/shot mock-match-finish-shot)))
+               => (-> mock-match-finish-shot
+                      (helpers/add-event :home :penalty-taker nil 11 nil)
+                      (events/shot))))
 
        (fact "This function decides which event will occur in order to take penalty. Now, event is shot, shooter is
        Gareth Bale and goalkeeper saves the penalty."
@@ -840,9 +896,11 @@ chance for offside to happen."
                            rand (fn [] 0.18)
                            events/get-shot-duration (fn [a] 0.13)]
                (events/resume-penalty (assoc mock-match-finish-shot :phase :penalty))
-               => (events/shot mock-match-finish-shot)))
+               => (-> mock-match-finish-shot
+                      (helpers/add-event :home :penalty-taker nil 11 nil)
+                      (events/shot))))
 
-       (fact "This function decides which event will occur in order to take penalty. Now, event is pass, shooter is
+       (fact "This function decides which event will occur in order to take penalty. Now, event is pass, taker is
        Gareth Bale."
              (with-redefs [helpers/choose-resume-event (fn [a] :pass)
                            helpers/choose-pl-max-attr (fn [a b] {:id 11 :name "Gareth Bale" :goals 0 :shots 0 :shots-on-goal 0 :passes 0 :good-passes 0})
@@ -853,8 +911,7 @@ chance for offside to happen."
                            helpers/new-ball-holder-safe (fn [a b c]
                                                           {:team :home
                                                            :zone :attack
-                                                           :player {:id 9 :name "Cristiano Ronaldo"}
-                                                          :opposite? false})
+                                                           :player {:id 9 :name "Cristiano Ronaldo"}})
                            rand (fn [] 0.18)
                            events/get-shot-duration (fn [a] 0.13)]
                (events/resume-penalty (-> mock-match-finish-shot
@@ -862,10 +919,12 @@ chance for offside to happen."
                                           (update-in [:home :team :players :attack 0] assoc :passes 0 :good-passes 0)
                                           (update-in [:ball-holder] assoc :passes 0 :good-passes 0)
                                           (update-in [:home :team :players :attack] conj {:id 9 :name "Cristiano Ronaldo"})))
-               => (events/pass (-> mock-match-finish-shot
-                                   (update-in [:home :team :players :attack] conj {:id 9 :name "Cristiano Ronaldo"})
-                                   (update-in [:home :team :players :attack 0] assoc :passes 0 :good-passes 0)
-                                   (update-in [:ball-holder] assoc :passes 0 :good-passes 0))))))
+               => (-> mock-match-finish-shot
+                      (update-in [:home :team :players :attack] conj {:id 9 :name "Cristiano Ronaldo"})
+                      (update-in [:home :team :players :attack 0] assoc :passes 0 :good-passes 0)
+                      (update-in [:ball-holder] assoc :passes 0 :good-passes 0)
+                      (helpers/add-event :home :penalty-taker nil 11 nil)
+                      (events/pass)))))
 
 (facts "Testing events/resume-corner function."
        (fact "In this function is chosen which player would take which event. After, that player is set to be new ball
@@ -879,8 +938,7 @@ chance for offside to happen."
                            helpers/new-ball-holder-safe (fn [a b c]
                                                           {:team :home
                                                            :zone :attack
-                                                           :player {:id 9 :name "Cristiano Ronaldo"}
-                                                           :opposite? false})
+                                                           :player {:id 9 :name "Cristiano Ronaldo"}})
                            rand (fn [] 0.18)
                            events/get-shot-duration (fn [a] 0.13)]
 
@@ -889,10 +947,12 @@ chance for offside to happen."
                                           (update-in [:home :team :players :attack 0] assoc :passes 0 :good-passes 0)
                                           (update-in [:ball-holder] assoc :passes 0 :good-passes 0)
                                           (update-in [:home :team :players :attack] conj {:id 9 :name "Cristiano Ronaldo"})))
-               => (events/pass (-> mock-match-finish-shot
-                                   (update-in [:home :team :players :attack] conj {:id 9 :name "Cristiano Ronaldo"})
-                                   (update-in [:home :team :players :attack 0] assoc :passes 0 :good-passes 0)
-                                   (update-in [:ball-holder] assoc :passes 0 :good-passes 0)))))
+               => (-> mock-match-finish-shot
+                      (helpers/add-event :home :corner-taker nil 11 nil)
+                      (update-in [:home :team :players :attack] conj {:id 9 :name "Cristiano Ronaldo"})
+                      (update-in [:home :team :players :attack 0] assoc :passes 0 :good-passes 0)
+                      (update-in [:ball-holder] assoc :passes 0 :good-passes 0)
+                      (events/pass))))
 
        (fact "In this function is chosen which player would take which event. After, that player is set to be new ball
        holder and event occur. Now shot occurs"
@@ -903,7 +963,9 @@ chance for offside to happen."
                            rand (fn [] 0.18)
                            events/get-shot-duration (fn [a] 0.13)]
                (events/resume-corner (assoc mock-match-finish-shot :phase :corner))
-               => (events/shot mock-match-finish-shot))))
+               => (-> mock-match-finish-shot
+                      (helpers/add-event :home :corner-taker nil 11 nil)
+                      (events/shot)))))
 
 (facts "Testing events/resume-foul function"
        (fact "In this function is chosen which player would take which event. After, that player is set to be new ball
@@ -915,10 +977,12 @@ chance for offside to happen."
                            rand (fn [] 0.18)
                            events/get-shot-duration (fn [a] 0.13)]
                (events/resume-foul (assoc mock-match-finish-shot :phase :foul))
-               => (events/shot mock-match-finish-shot)))
+               => (-> mock-match-finish-shot
+                      (helpers/add-event :home :foul-taker nil 11 nil)
+                      (events/shot))))
 
        (fact "In this function is chosen which player would take which event. After, that player is set to be new ball
-       holder and event occur. Now shot occurs"
+       holder and event occur. Now pass occurs"
              (with-redefs [helpers/choose-resume-event (fn [a] :pass)
                            helpers/choose-pl-max-attr (fn [a b] {:id 11 :name "Gareth Bale" :goals 0 :shots 0 :shots-on-goal 0 :passes 0 :good-passes 0})
                            helpers/choose-pass-end-zone (fn [a] :attack)
@@ -928,20 +992,21 @@ chance for offside to happen."
                            helpers/new-ball-holder-safe (fn [a b c]
                                                           {:team :home
                                                            :zone :attack
-                                                           :player {:id 9 :name "Cristiano Ronaldo"}
-                                                           :opposite? false})
+                                                           :player {:id 9 :name "Cristiano Ronaldo"}})
                            rand (fn [] 0.18)
                            events/get-shot-duration (fn [a] 0.13)]
 
-               (events/resume-corner (-> mock-match-finish-shot
-                                         (assoc :phase :corner)
+               (events/resume-foul (-> mock-match-finish-shot
+                                         (assoc :phase :foul)
                                          (update-in [:home :team :players :attack 0] assoc :passes 0 :good-passes 0)
                                          (update-in [:ball-holder] assoc :passes 0 :good-passes 0)
                                          (update-in [:home :team :players :attack] conj {:id 9 :name "Cristiano Ronaldo"})))
-               => (events/pass (-> mock-match-finish-shot
-                                   (update-in [:home :team :players :attack] conj {:id 9 :name "Cristiano Ronaldo"})
-                                   (update-in [:home :team :players :attack 0] assoc :passes 0 :good-passes 0)
-                                   (update-in [:ball-holder] assoc :passes 0 :good-passes 0))))))
+               => (-> mock-match-finish-shot
+                      (helpers/add-event :home :foul-taker nil 11 nil)
+                      (update-in [:home :team :players :attack] conj {:id 9 :name "Cristiano Ronaldo"})
+                      (update-in [:home :team :players :attack 0] assoc :passes 0 :good-passes 0)
+                      (update-in [:ball-holder] assoc :passes 0 :good-passes 0)
+                      (events/pass)))))
 
 ;TESTIRATI FOUL, DUEL
 
@@ -963,8 +1028,10 @@ chance for offside to happen."
                 :possession :away
                 :zone :defense
                 :phase :foul
+                :time 0
                 :ball-holder {:id 13 :name "Dani Alves" :duels 1 :duels-won 1 :fouls 0 :crosses 0 :yellow-cards 0 :red-card 0}
-                :log {:home [:foul] :away [:fouled]}}))
+                :log {:home [:foul] :away [:fouled]}
+                :events [{:seq 1 :team :home :event :duel :outcome :foul :primary-pl 11 :secondary-pl 13 :minute 0 :seconds 0}]}))
 
        (fact "Attacking player made foul, got yellow card"
              (with-redefs [helpers/foul-attack? (fn [a b] true)
@@ -976,8 +1043,10 @@ chance for offside to happen."
                    (assoc :possession :away)
                    (assoc :zone :defense)
                    (assoc :ball-holder {:id 13 :name "Dani Alves" :duels 0 :duels-won 0 :fouls 0 :crosses 0 :yellow-cards 0 :red-card 0})
-                   (update-in [:log :home] conj :yellow-card :foul)
+                   (update-in [:log :home] conj :foul :yellow-card)
                    (update-in [:log :away] conj :fouled)
+                   (helpers/add-event :home :duel :foul 11 13)
+                   (helpers/add-event :home :card :yellow-card 11 nil)
                    (helpers/inc-events :home 11 [:duels :fouls :yellow-cards])
                    (helpers/inc-events :away 13 [:duels :duels-won]))))
 
@@ -991,8 +1060,10 @@ chance for offside to happen."
                    (assoc :phase :penalty)
                    (assoc :possession :home)
                    (assoc :zone :penalty-box)
-                   (update-in [:log :away] conj :yellow-card :foul-penalty)
+                   (update-in [:log :away] conj :foul-penalty :yellow-card )
                    (update-in [:log :home] conj :fouled-penalty)
+                   (helpers/add-event :home :duel :penalty 11 13)
+                   (helpers/add-event :away :card :yellow-card 13 nil)
                    (helpers/inc-events :away 13 [:duels :fouls :yellow-cards])
                    (helpers/inc-events :home 11 [:duels :duels-won]))))
 
@@ -1008,6 +1079,7 @@ chance for offside to happen."
                    (assoc :zone :attack)
                    (update-in [:log :away] conj :foul)
                    (update-in [:log :home] conj :fouled)
+                   (helpers/add-event :home :duel :fouled 11 13)
                    (helpers/inc-events :away 13 [:duels :fouls])
                    (helpers/inc-events :home 11 [:duels :duels-won])))))
 
@@ -1020,7 +1092,8 @@ chance for offside to happen."
                                         (assoc :zone :penalty-box)
                                         (assoc :phase :penalty-box)
                                         (helpers/inc-events :home 11 [:crosses])
-                                        (update-in [:log :home] conj :cross)) (events/get-cross-duration :a))))
+                                        (update-in [:log :home] conj :cross)
+                                        (helpers/add-event :home :cross :success 11 nil)) (events/get-cross-duration :a))))
 
        (fact "If opponent's player is picked, function checks for foul, cross and is duel won. Now, just cross happens."
              (with-redefs [helpers/rand-player (fn [a b c] {:id 13 :name "Dani Alves" :duels 0 :duels-won 0 :fouls 0
@@ -1041,7 +1114,8 @@ chance for offside to happen."
                                         (helpers/inc-events :home 11 [:duels :duels-won :crosses])
                                         (helpers/inc-events :away 13 [:duels])
                                         (update-in [:log :home] conj :duel-won :cross)
-                                        (update-in [:log :away] conj :duel-lost)) (+ (events/get-duel-duration :a :b)
+                                        (update-in [:log :away] conj :duel-lost)
+                                        (helpers/add-event :home :duel :cross 11 13)) (+ (events/get-duel-duration :a :b)
                                                                                      (events/get-cross-duration :a)
                                                                                      (rand :a))))))
 
@@ -1067,8 +1141,10 @@ chance for offside to happen."
                 :possession :home
                 :zone :midfield
                 :phase :midfield
+                :time 0
                 :ball-holder {:id 7 :name "Luka Modric"}
-                :log {:home [:pass] :away []}}
+                :log {:home [:pass] :away []}
+                :events [{:seq 1 :team :home :event :pass :outcome :good :primary-pl 11 :secondary-pl 7 :minute 0 :seconds 0}]}
                 :event-duration 1.3})))
 
 (facts "Testing events/resume-goal-out"
@@ -1080,8 +1156,7 @@ chance for offside to happen."
                            helpers/new-ball-holder-safe (fn [a b c]
                                                           {:team :away
                                                            :zone :attack
-                                                           :player {:id 22 :name "Neymar" :goals 0 :shots 0 :shots-on-goal 0}
-                                                           :opposite? false})
+                                                           :player {:id 22 :name "Neymar" :goals 0 :shots 0 :shots-on-goal 0}})
                            rand (fn [] 0.18)
                            events/get-pass-duration (fn [a b] 2.13)]
 
@@ -1105,8 +1180,7 @@ chance for offside to happen."
                            helpers/new-ball-holder-safe (fn [a b c]
                                                           {:team :home
                                                            :zone :midfield
-                                                           :player {:id 7 :name "Luka Modric"}
-                                                           :opposite? false})
+                                                           :player {:id 7 :name "Luka Modric"}})
                            rand (fn [] 0.18)
                            events/get-pass-duration (fn [a b] 1.12)]
 
@@ -1131,8 +1205,7 @@ chance for offside to happen."
                            helpers/new-ball-holder-safe (fn [a b c]
                                                           {:team :home
                                                            :zone :midfield
-                                                           :player {:id 7 :name "Luka Modric"}
-                                                           :opposite? false})
+                                                           :player {:id 7 :name "Luka Modric"}})
                            rand (fn [] 0.18)
                            events/get-pass-duration (fn [a b] 1.12)]
 

@@ -1,77 +1,77 @@
 (ns clojure-application-project.core
-  (:gen-class) (:require [clojure-application-project.db :as db]
-                         [clojure-application-project.events :as events]
-                         [clojure-application-project.helpers :as helpers]))
+  (:gen-class)
+  (:require [reitit.ring :as ring]
+            [ring.adapter.jetty :refer [run-jetty]]
+            [muuntaja.core :as m]
+            [reitit.ring.middleware.muuntaja :as muuntaja]
+            [clojure-application-project.events :as events]
+            [clojure-application-project.helpers :as helpers]))
 
 (def el-classico
-  (helpers/make-match
+  (helpers/make-match 1
     (helpers/make-team "Real Madrid"
-                       {:goalkeeper [(helpers/make-player 1 "Iker Casillas"
-                                                          86 95 40 50 20 92 95 90 30 40 60 55 60)]
+                       [(helpers/make-player 1 "Iker Casillas" 1 "GK"
+                                                          86 95 40 50 20 92 95 90 30 40 60 55 60)
 
-                        :defense [(helpers/make-player 2 "Dani Carvajal"
+                                     (helpers/make-player 2 "Dani Carvajal" 15 "RB"
                                                        83 10 82 78 65 10 10 75 78 70 75 84 75)
 
-                                  (helpers/make-player 3 "Pepe"
+                                  (helpers/make-player 3 "Pepe" 3 "CB"
                                                        83 10 86 65 55 10 10 82 60 55 90 72 80)
 
-                                  (helpers/make-player 4 "Sergio Ramos"
+                                  (helpers/make-player 4 "Sergio Ramos" 4 "CB"
                                                        89 10 88 70 72 10 10 85 70 65 88 78 85)
 
-                                  (helpers/make-player 5 "Marcelo"
-                                                       85 10 80 84 78 10 10 80 86 72 72 84 78)]
+                                  (helpers/make-player 5 "Marcelo" 12 "LB"
+                                                       85 10 80 84 78 10 10 80 86 72 72 84 78)
 
-                        :midfield [(helpers/make-player 6 "Sami Khedira"
+                                  (helpers/make-player 6 "Sami Khedira" 6 "CDM"
                                                         86 10 84 78 75 10 10 80 74 70 86 72 82)
 
-                                   (helpers/make-player 7 "Luka Modric"
+                                   (helpers/make-player 7 "Luka Modric" 19 "LCM"
                                                         88 10 70 90 78 10 10 88 92 72 65 78 70)
 
-                                   (helpers/make-player 8 "Angel Di Maria"
-                                                        88 10 68 86 82 10 10 82 90 78 70 90 72)]
-
-                        :attack [(helpers/make-player 9 "Cristiano Ronaldo"
+                                   (helpers/make-player 8 "Angel Di Maria" 22 "LW"
+                                                        88 10 68 86 82 10 10 82 90 78 70 90 72)
+                                   (helpers/make-player 9 "Cristiano Ronaldo" 7 "ST"
                                                       92 10 55 82 94 10 10 88 92 93 85 92 80)
 
-                                 (helpers/make-player 10 "Karim Benzema"
+                                 (helpers/make-player 10 "Karim Benzema" 9 "ST"
                                                       87 10 45 78 88 10 10 85 88 90 82 82 78)
 
-                                 (helpers/make-player 11 "Gareth Bale"
-                                                      91 10 60 82 90 10 10 84 88 90 80 94 82)]})
+                                 (helpers/make-player 11 "Gareth Bale" 11 "RW"
+                                                      91 10 60 82 90 10 10 84 88 90 80 94 82)])
 
-    (helpers/make-team "FC Barcelona"
-                       {:goalkeeper [(helpers/make-player 12 "Victor Valdes"
-                                                          87 94 40 55 20 90 92 88 30 40 60 55 60)]
-
-                        :defense [(helpers/make-player 13 "Dani Alves"
+    (helpers/make-team "Barcelona"
+                       [(helpers/make-player 12 "Victor Valdes" 1 "GK"
+                                                          87 94 40 55 20 90 92 88 30 40 60 55 60)
+                        (helpers/make-player 13 "Dani Alves" 22 "RB"
                                                        85 10 80 82 75 10 10 78 84 72 70 88 72)
 
-                                  (helpers/make-player 14 "Gerard Pique"
+                                  (helpers/make-player 14 "Gerard Pique" 3 "CB"
                                                        87 10 88 75 70 10 10 85 72 68 88 65 85)
 
-                                  (helpers/make-player 15 "Javier Mascherano"
+                                  (helpers/make-player 15 "Javier Mascherano" 14 "CB"
                                                        85 10 86 78 70 10 10 84 74 65 85 72 82)
 
-                                  (helpers/make-player 16 "Jordi Alba"
-                                                       83 10 78 80 70 10 10 75 82 65 68 90 70)]
-
-                        :midfield [(helpers/make-player 17 "Sergio Busquets"
+                                  (helpers/make-player 16 "Jordi Alba" 18 "LB"
+                                                       83 10 78 80 70 10 10 75 82 65 68 90 70)
+                        (helpers/make-player 17 "Sergio Busquets" 16 "CDM"
                                                         87 10 85 88 72 10 10 88 86 68 82 60 85)
 
-                                   (helpers/make-player 18 "Xavi"
+                                   (helpers/make-player 18 "Xavi" 6 "RCM"
                                                         90 10 68 94 78 10 10 90 94 72 65 65 70)
 
-                                   (helpers/make-player 19 "Andres Iniesta"
-                                                        91 10 70 92 84 10 10 88 96 78 60 82 65)]
-
-                        :attack [(helpers/make-player 20 "Lionel Messi"
+                                   (helpers/make-player 19 "Andres Iniesta" 8 "LCM"
+                                                        91 10 70 92 84 10 10 88 96 78 60 82 65)
+                        (helpers/make-player 20 "Lionel Messi" 10 "ST"
                                                       94 10 55 88 95 10 10 90 96 96 70 92 75)
 
-                                 (helpers/make-player 21 "Pedro"
+                                 (helpers/make-player 21 "Pedro" 7 "RW"
                                                       85 10 55 80 84 10 10 82 86 85 70 88 70)
 
-                                 (helpers/make-player 22 "Neymar"
-                                                      87 10 50 84 88 10 10 84 94 86 60 90 65)]})))
+                                 (helpers/make-player 22 "Neymar" 11 "LW"
+                                                      87 10 50 84 88 10 10 84 94 86 60 90 65)])))
 
 (defn simulate-event
   [state]
@@ -84,6 +84,7 @@
     (if (nil? new-state)
       (println "new state je nil")
       (do
+        ;(println (last (:events new-state)))
         ;(println (str "Ball holder: " (:name (:ball-holder state))))
         ;(println (str "Possession: " (:possession state)))
         ;(println (str "Time: " (:time state)))
@@ -113,79 +114,106 @@
           curr-state)
         (recur (simulate-event curr-state))))))
 
+(defn simulate-match-safe
+  [state seed]
+  (let [rng (java.util.Random. seed)]))
+
+(def app
+  (ring/ring-handler
+    (ring/router
+      [["/api/calculate"
+        {:post {:handler (fn [{:keys [body-params]}]
+                           {:status 200
+                            :body (simulate-match body-params)})}}]]
+      {:data {:muuntaja m/instance
+              :middleware [muuntaja/format-middleware]}})))
+
+(defn -main [& _]
+  (run-jetty app {:port 8081 :join? true}))
+
+(defn simulate-n-times
+  [n]
+  (loop [i 0]
+    (when (< i n)
+      (do (simulate-match el-classico)
+          (println (str i "- Trenutni broj simulacije"))
+          (recur (inc i))))))
+
+
+
 ;(def el-class-fin
 ;  (simulate-match el-classico))
 
-(defn -main
-  "I don't do a whole lot ... yet."
-  [& args]
-  (let [el-classico (helpers/make-match
-                      (helpers/make-team "Real Madrid"
-                                         {:goalkeeper [(helpers/make-player 1 "Iker Casillas"
-                                                                            86 95 40 50 20 92 95 90 30 40 60 55 60)]
-
-                                          :defense [(helpers/make-player 2 "Dani Carvajal"
-                                                                         83 10 82 78 65 10 10 75 78 70 75 84 75)
-
-                                                    (helpers/make-player 3 "Pepe"
-                                                                         83 10 86 65 55 10 10 82 60 55 90 72 80)
-
-                                                    (helpers/make-player 4 "Sergio Ramos"
-                                                                         89 10 88 70 72 10 10 85 70 65 88 78 85)
-
-                                                    (helpers/make-player 5 "Marcelo"
-                                                                         85 10 80 84 78 10 10 80 86 72 72 84 78)]
-
-                                          :midfield [(helpers/make-player 6 "Sami Khedira"
-                                                                          86 10 84 78 75 10 10 80 74 70 86 72 82)
-
-                                                     (helpers/make-player 7 "Luka Modric"
-                                                                          88 10 70 90 78 10 10 88 92 72 65 78 70)
-
-                                                     (helpers/make-player 8 "Angel Di Maria"
-                                                                          88 10 68 86 82 10 10 82 90 78 70 90 72)]
-
-                                          :attack [(helpers/make-player 9 "Cristiano Ronaldo"
-                                                                        92 10 55 82 94 10 10 88 92 93 85 92 80)
-
-                                                   (helpers/make-player 10 "Karim Benzema"
-                                                                        87 10 45 78 88 10 10 85 88 90 82 82 78)
-
-                                                   (helpers/make-player 11 "Gareth Bale"
-                                                                        91 10 60 82 90 10 10 84 88 90 80 94 82)]})
-
-                      (helpers/make-team "Barcelona"
-                                         {:goalkeeper [(helpers/make-player 12 "Victor Valdes"
-                                                                            87 94 40 55 20 90 92 88 30 40 60 55 60)]
-
-                                          :defense [(helpers/make-player 13 "Dani Alves"
-                                                                         85 10 80 82 75 10 10 78 84 72 70 88 72)
-
-                                                    (helpers/make-player 14 "Gerard Pique"
-                                                                         87 10 88 75 70 10 10 85 72 68 88 65 85)
-
-                                                    (helpers/make-player 15 "Javier Mascherano"
-                                                                         85 10 86 78 70 10 10 84 74 65 85 72 82)
-
-                                                    (helpers/make-player 16 "Jordi Alba"
-                                                                         83 10 78 80 70 10 10 75 82 65 68 90 70)]
-
-                                          :midfield [(helpers/make-player 17 "Sergio Busquets"
-                                                                          87 10 85 88 72 10 10 88 86 68 82 60 85)
-
-                                                     (helpers/make-player 18 "Xavi"
-                                                                          90 10 68 94 78 10 10 90 94 72 65 65 70)
-
-                                                     (helpers/make-player 19 "Andres Iniesta"
-                                                                          91 10 70 92 84 10 10 88 96 78 60 82 65)]
-
-                                          :attack [(helpers/make-player 20 "Lionel Messi"
-                                                                        94 10 55 88 95 10 10 90 96 96 70 92 75)
-
-                                                   (helpers/make-player 21 "Pedro"
-                                                                        85 10 55 80 84 10 10 82 86 85 70 88 70)
-
-                                                   (helpers/make-player 22 "Neymar"
-                                                                        87 10 50 84 88 10 10 84 94 86 60 90 65)]}))]
-
-    (simulate-match el-classico)))
+;(defn -main
+;  "I don't do a whole lot ... yet."
+;  [& args]
+;  (let [el-classico (helpers/make-match
+;                      (helpers/make-team "Real Madrid"
+;                                         {:goalkeeper [(helpers/make-player 1 "Iker Casillas"
+;                                                                            86 95 40 50 20 92 95 90 30 40 60 55 60)]
+;
+;                                          :defense [(helpers/make-player 2 "Dani Carvajal"
+;                                                                         83 10 82 78 65 10 10 75 78 70 75 84 75)
+;
+;                                                    (helpers/make-player 3 "Pepe"
+;                                                                         83 10 86 65 55 10 10 82 60 55 90 72 80)
+;
+;                                                    (helpers/make-player 4 "Sergio Ramos"
+;                                                                         89 10 88 70 72 10 10 85 70 65 88 78 85)
+;
+;                                                    (helpers/make-player 5 "Marcelo"
+;                                                                         85 10 80 84 78 10 10 80 86 72 72 84 78)]
+;
+;                                          :midfield [(helpers/make-player 6 "Sami Khedira"
+;                                                                          86 10 84 78 75 10 10 80 74 70 86 72 82)
+;
+;                                                     (helpers/make-player 7 "Luka Modric"
+;                                                                          88 10 70 90 78 10 10 88 92 72 65 78 70)
+;
+;                                                     (helpers/make-player 8 "Angel Di Maria"
+;                                                                          88 10 68 86 82 10 10 82 90 78 70 90 72)]
+;
+;                                          :attack [(helpers/make-player 9 "Cristiano Ronaldo"
+;                                                                        92 10 55 82 94 10 10 88 92 93 85 92 80)
+;
+;                                                   (helpers/make-player 10 "Karim Benzema"
+;                                                                        87 10 45 78 88 10 10 85 88 90 82 82 78)
+;
+;                                                   (helpers/make-player 11 "Gareth Bale"
+;                                                                        91 10 60 82 90 10 10 84 88 90 80 94 82)]})
+;
+;                      (helpers/make-team "Barcelona"
+;                                         {:goalkeeper [(helpers/make-player 12 "Victor Valdes"
+;                                                                            87 94 40 55 20 90 92 88 30 40 60 55 60)]
+;
+;                                          :defense [(helpers/make-player 13 "Dani Alves"
+;                                                                         85 10 80 82 75 10 10 78 84 72 70 88 72)
+;
+;                                                    (helpers/make-player 14 "Gerard Pique"
+;                                                                         87 10 88 75 70 10 10 85 72 68 88 65 85)
+;
+;                                                    (helpers/make-player 15 "Javier Mascherano"
+;                                                                         85 10 86 78 70 10 10 84 74 65 85 72 82)
+;
+;                                                    (helpers/make-player 16 "Jordi Alba"
+;                                                                         83 10 78 80 70 10 10 75 82 65 68 90 70)]
+;
+;                                          :midfield [(helpers/make-player 17 "Sergio Busquets"
+;                                                                          87 10 85 88 72 10 10 88 86 68 82 60 85)
+;
+;                                                     (helpers/make-player 18 "Xavi"
+;                                                                          90 10 68 94 78 10 10 90 94 72 65 65 70)
+;
+;                                                     (helpers/make-player 19 "Andres Iniesta"
+;                                                                          91 10 70 92 84 10 10 88 96 78 60 82 65)]
+;
+;                                          :attack [(helpers/make-player 20 "Lionel Messi"
+;                                                                        94 10 55 88 95 10 10 90 96 96 70 92 75)
+;
+;                                                   (helpers/make-player 21 "Pedro"
+;                                                                        85 10 55 80 84 10 10 82 86 85 70 88 70)
+;
+;                                                   (helpers/make-player 22 "Neymar"
+;                                                                        87 10 50 84 88 10 10 84 94 86 60 90 65)]}))]
+;
+;    (simulate-match el-classico)))
