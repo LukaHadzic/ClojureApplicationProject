@@ -442,7 +442,44 @@
                  :duels-won 0, :shot-power 72, :name "Luka Modric", :red-card 0, :crosses 0,
                  :shirt-num 19, :shots-on-goal 0, :passes 0, :shots 0, :passing 90, :reflexes 10, :defense 70,
                  :strength 78, :offsides 0, :handling 10, :technique 92, :id 7, :yellow-cards 0,
-                 :goal-keeping 10, :duels 0, :fouls 0, :attack 78, :saves 0}))
+                 :goal-keeping 10, :duels 0, :fouls 0, :attack 78, :saves 0})
+       (fact "If there is no player in current zone, player from previous zone with at least one player in it will be
+       chosen."
+             (helpers/choose-pl-for-event (-> mock-match-test-players
+                                               (assoc :possession :away)
+                                               (assoc-in [:away :team :players :attack] [])
+                                               (assoc-in [:away :team :players :midfield] [])
+                                               (assoc :phase :penalty-box)
+                                               (assoc :zone :penalty-box)) :shot)
+             =>
+             {:finishing 90, :good-passes 0, :skill 83, :goals 0, :position "CB", :positioning 82, :speed 80,
+              :duels-won 0, :shot-power 55, :name "Pepe", :red-card 0, :crosses 0,
+              :shirt-num 3, :shots-on-goal 0, :passes 0, :shots 0, :passing 65, :reflexes 10, :defense 86,
+              :strength 72, :offsides 0, :handling 10, :technique 60, :id 3, :yellow-cards 0,
+              :goal-keeping 10, :duels 0, :fouls 0, :attack 55, :saves 0}
+
+             (helpers/choose-pl-for-event (-> mock-match-test-players
+                                              (assoc :possession :away)
+                                              (assoc-in [:away :team :players :attack] [])
+                                              (assoc :phase :resume-penalty)
+                                              (assoc :zone :penalty-box)) :pass)
+             =>
+             {:finishing 65, :good-passes 0, :skill 88, :goals 0, :position "LCM", :positioning 88, :speed 70,
+              :duels-won 0, :shot-power 72, :name "Luka Modric", :red-card 0, :crosses 0,
+              :shirt-num 19, :shots-on-goal 0, :passes 0, :shots 0, :passing 90, :reflexes 10, :defense 70,
+              :strength 78, :offsides 0, :handling 10, :technique 92, :id 7, :yellow-cards 0,
+              :goal-keeping 10, :duels 0, :fouls 0, :attack 78, :saves 0}
+
+             (helpers/choose-pl-for-event (-> mock-match-test-players
+                                              (assoc :possession :away)
+                                              (assoc-in [:away :team :players :defense] [])
+                                              (assoc :phase :resume-foul)
+                                              (assoc :zone :defense)) :pass)
+             =>
+             {:attack 20, :crosses 0, :defense 40,  :duels 0, :duels-won 0, :finishing 60, :fouls 0, :goal-keeping 95,
+               :goals 0, :good-passes 0, :handling 92, :id 1, :name "Iker Casillas", :offsides 0, :passes 0, :passing 50,
+               :position "GK", :positioning 90, :red-card 0, :reflexes 95, :saves 0, :shirt-num 1, :shot-power 40,
+               :shots 0, :shots-on-goal 0, :skill 86, :speed 60, :strength 55, :technique 30, :yellow-cards 0}))
 
 (facts "Testing helpers/choose-resume-event function"
        (fact "Used to find event that will occur in order to resume foul, corner or penalty"

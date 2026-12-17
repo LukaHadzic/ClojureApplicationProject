@@ -47,7 +47,7 @@
   (let [state {:id match-id
                :home        {:team home :goals 0}
                :away        {:team away :goals 0}
-               :minute      0
+               :half        1
                :time        0
                :possession  :home
                :zone        :midfield ;PROMENJENO UMESTO :attack da bude :midfield
@@ -78,7 +78,7 @@
   [match-id home away]
   (let [state {:home {:team home :goals 0}
                :away {:team away :goals 0}
-               :minute 0
+               :half 1
                :time 0
                :possession :home
                :zone :attack
@@ -366,11 +366,15 @@
 
 (defn choose-pl-for-event
   [state event]
-  (let [curr-team (:possession state)
+  (let [curr-team-players (get-in state [(:possession state) :team :players])
         curr-zone (:zone state)
         zone-before (prev-zone curr-zone)
-        players (concat (get-in state [curr-team :team :players curr-zone])
-                        (get-in state [curr-team :team :players zone-before]))]
+        players (loop [players (concat (get curr-team-players curr-zone)
+                                       (get curr-team-players zone-before))
+                       zone-before-2 (prev-zone zone-before)]
+                  (if (or (seq players) (nil? zone-before-2))
+                    players
+                    (recur (get curr-team-players zone-before-2) (prev-zone zone-before-2))))]
   ;(if (= event :out)
   (if (= event :shot)
     (choose-pl-max-attr players :finishing)
