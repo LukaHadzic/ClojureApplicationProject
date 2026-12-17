@@ -9,7 +9,8 @@
                  [metosin/reitit "0.7.2"]
                  [metosin/muuntaja "0.6.10"]
                  [com.github.seancorfield/next.jdbc "1.3.894"]
-                 [com.mysql/mysql-connector-j "9.5.0"]]
+                 [com.mysql/mysql-connector-j "9.5.0"]
+                 [org.clojure/data.generators "1.1.1"]]
   :plugins [[lein-midje "3.2.2"]]
   :main ^:skip-aot clojure-application-project.core
   :target-path "target/%s"

@@ -1,5 +1,7 @@
 (ns clojure-application-project.events
-  (:require [clojure-application-project.helpers :as helpers]))
+  (:require [clojure-application-project.helpers :as helpers]
+            [clojure-application-project.rng :as rng])
+  (:refer-clojure :exclude [rand rand-int rand-nth]))
 
 (defn update-shot
   [state is-goal]
@@ -97,7 +99,7 @@
   (let [ball-holder (:ball-holder state)
         opp-team (helpers/opposite-team (:possession state))
         goalkeeper (first (get-in state [opp-team :team :players :goalkeeper]))
-        shot-duration (+ (rand) (get-shot-duration (:zone state)))
+        shot-duration (+ (rng/rand) (get-shot-duration (:zone state)))
         new-state
         (if (helpers/shot-on-goal? ball-holder)
           (if (helpers/shot-saved? ball-holder goalkeeper)
@@ -122,7 +124,7 @@
 ;  (let [ball-holder (:ball-holder state)
 ;        opp-team (helpers/opposite-team (:possession state))
 ;        goalkeeper (first (get-in state [opp-team :team :players :goalkeeper]))
-;        shot-duration (+ (rand) (get-shot-duration (:zone state)))
+;        shot-duration (+ (rng/rand) (get-shot-duration (:zone state)))
 ;
 ;        _ (prn "Ball-holder:" (:name ball-holder) "ID:" (:id ball-holder))
 ;        _ (prn "Goalkeeper:" (:name goalkeeper) "ID:" (:id goalkeeper))
@@ -192,7 +194,7 @@
       ;        (assoc :ball-holder updated-ball-holder)
       ;        (update-in [:log team] conj :pass)))
       ;  ;(let [new-zone (helpers/opposite-zone state)
-      ;  (let [new-zone (helpers/resolve-player-zone (rand-nth (helpers/opposite-zones zone)))
+      ;  (let [new-zone (helpers/resolve-player-zone (rng/rand-nth (helpers/opposite-zones zone)))
       ;        updated-ball-holder end-player]
       ;    (-> state
       ;        (update-pass 0)
@@ -209,7 +211,7 @@
   (let [team (:possession state)
         new-end-zone (if (= :penalty-box zone-end) :attack zone-end)
         end-player (helpers/new-ball-holder-resume-game state team new-end-zone)
-        pass-duration (+ (rand) (get-pass-duration :midfield new-end-zone))]
+        pass-duration (+ (rng/rand) (get-pass-duration :midfield new-end-zone))]
     (helpers/wrap-return (finish-pass state team new-end-zone end-player :pass) pass-duration))) ;PROMENJENO - umesto zone-end stavljeno new-end-zone
 
 (declare get-pass-duration)
@@ -291,7 +293,7 @@
     (if (helpers/offside? (:zone state))
       (do
 ;(prn "Ulazi se u OFFSIDE u pass event")
-        (let [event-duration (+ (rand) (get-pass-duration (:zone state) :attack))
+        (let [event-duration (+ (rng/rand) (get-pass-duration (:zone state) :attack))
               new-state (offside state)]
           (helpers/wrap-return new-state event-duration)))
       ;(offside state)
@@ -301,7 +303,7 @@
         (if (helpers/out? ball-holder)
           (do
             (let [
-                  pass-duration (+ (rand) (get-pass-duration zone-begin zone-end))]
+                  pass-duration (+ (rng/rand) (get-pass-duration zone-begin zone-end))]
               (helpers/wrap-return (out state zone-end) pass-duration)))
           ;(out state zone-end)
           (handle-pass state zone-end))))))
@@ -323,7 +325,7 @@
         ball-holder (:ball-holder state)]
     (if (and (= (:phase state) :out)
          (helpers/out? ball-holder))
-      (let [pass-duration (+ (rand) (get-pass-duration zone-begin zone-end))]
+      (let [pass-duration (+ (rng/rand) (get-pass-duration zone-begin zone-end))]
         (helpers/wrap-return (out state zone-end) pass-duration))
       (handle-pass state zone-end))))
       ;(let [new-state
@@ -368,7 +370,7 @@
 (defn get-card
   [state team player card]
   (let [player-id (get player :id)]
-    ;(if (< (rand) 0.01)
+    ;(if (< (rng/rand) 0.01)
     (if (= card :red)
       (if (= (get player :yellow-cards) 1)
         (-> state
@@ -383,7 +385,7 @@
             (update-in [:log team] conj :red-card)
             (helpers/add-event team :card :red-card player-id nil)
             (kick-player team player-id)))
-      ;(if (and (> (rand) 0.01) (< (rand) 0.15))
+      ;(if (and (> (rng/rand) 0.01) (< (rng/rand) 0.15))
       (if (= card :yellow)
         (if (= (get player :yellow-cards) 1)
           (-> state
@@ -424,8 +426,8 @@
 ;  ; (helpers/calc-avg (:strength opp-player) (:speed opp-player)))
 ;    (let [current-team (:possession state)
 ;          diff-team (helpers/opposite-team current-team)]
-;      (if (<= (rand-int 3) 1)
-;      ;(if (<= (rand-int 3) -1)
+;      (if (<= (rng/rand-int 3) 1)
+;      ;(if (<= (rng/rand-int 3) -1)
 ;      ;(if (> (helpers/closer-value-to-first? (:speed ball-holder) (:speed opp-player)))
 ;      (-> state
 ;            (update-duel 1 opp-player)
@@ -456,7 +458,7 @@
     (let [current-team (:possession state)
           diff-team (helpers/opposite-team current-team)]
       (if cross-next-zone?
-        ;(if (<= (rand-int 3) -1)
+        ;(if (<= (rng/rand-int 3) -1)
         ;(if (> (helpers/closer-value-to-first? (:speed ball-holder) (:speed opp-player)))
         (-> state
             ;(update-duel true opp-player)
@@ -590,7 +592,7 @@
         opp-player (helpers/rand-player state opp-team opp-zone)]
     ;(if (helpers/foul? ball-holder opp-player)
     (if opp-player
-      (let [duel-duration (+ (rand 0.5) (get-duel-duration ball-holder opp-player))
+      (let [duel-duration (+ (rng/rand 0.5) (get-duel-duration ball-holder opp-player))
             cross-next-zone? (helpers/cross-next-zone? ball-holder opp-player)]
         (if (helpers/foul? ball-holder opp-player)
           (helpers/wrap-return (foul state opp-player) duel-duration)
@@ -671,7 +673,7 @@
   (let [speed (:speed ball-holder)
         speed-factor (- 1.0 (/ speed 200))
         base 3
-        r (rand)]
+        r (rng/rand)]
     (+ (* speed-factor base) r)))
 
 (def shot-duration-map
@@ -730,11 +732,11 @@
 (defn exp-rand
   [zone]
   (let [zone-lambda (zone zone-lambda-map)]
-    (/ (- (Math/log (- 1 (rand)))) zone-lambda)))
+    (/ (- (Math/log (- 1 (rng/rand)))) zone-lambda)))
 
 (defn choose-event
   [phase]
-  (let [r (rand)
+  (let [r (rng/rand)
         actions-probs (phase phase-actions-controller)]
     (loop [acc 0
            [[action prob] & rest] actions-probs]

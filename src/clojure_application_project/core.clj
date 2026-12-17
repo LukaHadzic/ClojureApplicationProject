@@ -5,7 +5,9 @@
             [muuntaja.core :as m]
             [reitit.ring.middleware.muuntaja :as muuntaja]
             [clojure-application-project.events :as events]
-            [clojure-application-project.helpers :as helpers]))
+            [clojure-application-project.helpers :as helpers]
+            [clojure-application-project.rng :as rng])
+  (:refer-clojure :exclude [rand rand-int rand-nth]))
 
 (def el-classico
   (helpers/make-match 1
@@ -84,7 +86,7 @@
     (if (nil? new-state)
       (println "new state je nil")
       (do
-        ;(println (last (:events new-state)))
+        (println (last (:events new-state)))
         ;(println (str "Ball holder: " (:name (:ball-holder state))))
         ;(println (str "Possession: " (:possession state)))
         ;(println (str "Time: " (:time state)))
@@ -114,9 +116,20 @@
           curr-state)
         (recur (simulate-event curr-state))))))
 
-(defn simulate-match-safe
+(defn simulate-match-seed
   [state seed]
-  (let [rng (java.util.Random. seed)]))
+  (try
+    (rng/with-seed seed (simulate-match state))
+    (catch Exception e
+      (println "KORISCENI SEED KOD GRESKE: " seed)
+      (throw e))))
+
+;JUUHUUUU iiideemoooo!!!!!
+;378934 - KORISCENI SEED KOD GRESKE:  278813455225398217
+;378933 - Jedan pre: 2560389430012035928
+;Mora se napraviti poluvreme
+;Greska dodje negde kod penala - izgleda u slucaju kada svi napadaci dobiju crveni karton pa nema ko da se izabere da
+; izvede penal!
 
 (def app
   (ring/ring-handler
@@ -133,11 +146,10 @@
 
 (defn simulate-n-times
   [n]
-  (loop [i 0]
-    (when (< i n)
-      (do (simulate-match el-classico)
-          (println (str i "- Trenutni broj simulacije"))
-          (recur (inc i))))))
+  (doseq [i (range n)]
+    (let [seed (.nextLong (java.security.SecureRandom.))]
+      (println (str i "- seed: " seed))
+      (simulate-match-seed el-classico seed))))
 
 
 
