@@ -44,6 +44,7 @@
     <orderEntry type="library" name="Leiningen: fi.metosin/reitit-openapi:0.7.2" level="project" />
     <orderEntry type="library" name="Leiningen: fipp:0.6.26" level="project" />
     <orderEntry type="library" name="Leiningen: flare:0.2.9" level="project" />
+    <orderEntry type="library" name="Leiningen: hato:0.9.0" level="project" />
     <orderEntry type="library" name="Leiningen: io.aviso/pretty:1.4.4" level="project" />
     <orderEntry type="library" name="Leiningen: javax.xml.bind/jaxb-api:2.3.0" level="project" />
     <orderEntry type="library" name="Leiningen: joda-time:2.10" level="project" />

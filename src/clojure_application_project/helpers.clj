@@ -2,6 +2,42 @@
   (:refer-clojure :exclude [rand rand-int rand-nth])
   (:require [clojure-application-project.rng :as rng]))
 
+(def required-attributes-player
+  [:id :name :shirt-num :position :skill
+   :goal-keeping :defense :passing :attack
+   :handling :reflexes :positioning
+   :technique :shot-power :finishing
+   :strength :speed])
+
+(def initial-stats-player
+  {:saves 0 :passes 0 :good-passes 0
+   :shots 0 :shots-on-goal 0 :goals 0
+   :duels 0 :duels-won 0 :crosses 0
+   :offsides 0
+   :fouls 0 :yellow-cards 0 :red-card 0})
+
+(defn missing-attributes-player
+  [player-map]
+  (remove #(some? (get player-map %)) required-attributes-player))
+
+(defn valid-player?
+  [player-map]
+  (empty? (missing-attributes-player player-map)))
+
+(defn validate-team
+  "Vraća vektor grešaka (prazan ako je tim ispravan)."
+  [label team]
+  (cond-> []
+          (empty? (:name team))
+          (conj {:error (str "Missing name for " label)})
+
+          (not (sequential? (:players team)))
+          (conj {:error (str "Missing players for " label)})
+
+          (and (sequential? (:players team))
+               (not (every? valid-player? (:players team))))
+          (conj {:error (str "Invalid player data for " label)})))
+
 (defn make-player
   [id name shirt-num position skill
    goal-keeping defense passing attack
@@ -18,6 +54,10 @@
    :duels 0 :duels-won 0 :crosses 0
    :offsides 0
    :fouls 0 :yellow-cards 0 :red-card 0})
+
+(defn make-player-2
+  [player-data]
+  (merge (select-keys player-data required-attributes-player) initial-stats-player))
 
 (defn count-players
   [zone players-and-positions]
