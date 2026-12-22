@@ -62,7 +62,7 @@
                  :kicked-players []}
           :goals 0}
    :match-id 1
-   :minute 0
+   :half 1
    :time 0
    :possession :home
    :zone :midfield
@@ -175,7 +175,7 @@
                             :kicked-players []}
                      :goals 0}
               :id 1
-              :minute 0
+              :half 1
               :time 0
               :possession :home
               :zone :midfield
@@ -697,7 +697,7 @@
 (def mock-match-test-min-players
   {:home {:team {:players {:goalkeeper [{:id 1 :passes 0 :duels 0}] :defense [{:id 2 :passes 0 :duels 0} {:id 3 :passes 0 :duels 0}]}}}
    :away {:team {:players {:goalkeeper [{:id 12 :passes 0 :duels 0}] :defense [{:id 13 :passes 0 :duels 0} {:id 14 :passes 0 :duels 0}]}}}
-   :minute 0 :time 0 :possession :home :zone :defense :ball-holder {:id 2 :passes 0 :duels 0} :log {:home [] :away []}})
+   :half 1 :time 0 :possession :home :zone :defense :ball-holder {:id 2 :passes 0 :duels 0} :log {:home [] :away []}})
 
 (facts "Testing helpers/inc-events function"
        (fact "Function should increment value of corresponding key provided that represents some of player's statistic
@@ -705,11 +705,11 @@
              (helpers/inc-events mock-match-test-min-players :home 2 [:passes :duels]) =>
                                  {:home {:team {:players {:goalkeeper [{:id 1 :passes 0 :duels 0}] :defense [{:id 2 :passes 1 :duels 1} {:id 3 :passes 0 :duels 0}]}}}
                                   :away {:team {:players {:goalkeeper [{:id 12 :passes 0 :duels 0}] :defense [{:id 13 :passes 0 :duels 0} {:id 14 :passes 0 :duels 0}]}}}
-                                  :minute 0 :time 0 :possession :home :zone :defense :ball-holder {:id 2 :passes 1 :duels 1} :log {:home [] :away []}}
+                                  :half 1 :time 0 :possession :home :zone :defense :ball-holder {:id 2 :passes 1 :duels 1} :log {:home [] :away []}}
              (helpers/inc-events mock-match-test-min-players :away 13 [:duels]) =>
              {:home {:team {:players {:goalkeeper [{:id 1 :passes 0 :duels 0}] :defense [{:id 2 :passes 0 :duels 0} {:id 3 :passes 0 :duels 0}]}}}
               :away {:team {:players {:goalkeeper [{:id 12 :passes 0 :duels 0}] :defense [{:id 13 :passes 0 :duels 1} {:id 14 :passes 0 :duels 0}]}}}
-              :minute 0 :time 0 :possession :home :zone :defense :ball-holder {:id 2 :passes 0 :duels 0} :log {:home [] :away []}}))
+              :half 1 :time 0 :possession :home :zone :defense :ball-holder {:id 2 :passes 0 :duels 0} :log {:home [] :away []}}))
 
 (facts "Testing helpers/get-card-prob function"
        (fact "Based on which interval provided value belongs to, function returns corresponding map of
