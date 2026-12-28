@@ -113,3 +113,7 @@
     (assoc cfg :env {:cpus (.availableProcessors (Runtime/getRuntime))
                      :max-heap-mb (quot (.maxMemory (Runtime/getRuntime)) 1048576)})
     (assoc cfg :jvm (jvm-snapshot))))
+
+;Terminal command example (with almost all parameters set to custom value):
+; $env:JAVA_CMD="C:\Program Files\Java\jdk-26.0.1\bin\java.exe"; $env:TRANSPORT="sync"; $env:CONNECT_TIMEOUT_MS="3000"; $env:REQUEST_TIMEOUT_MS="6000"; $env:HTTP_VERSION="http-2"; $env:RETRIES="3"; $env:RETRY_BACKOFF_MS="7"; $env:BATCH_SIZE="10"; $env:EVENT_DELAY_MS="5"; $env:JETTY_MIN_THREADS="17"; $env:JETTY_MAX_THREADS="53"; $env:JETTY_IDLE_MS="70000"; $env:JETTY_CONN_IDLE_MS="240000"; $env:JETTY_QUEUE_LIMIT="215"; $env:SIM_POOL_SIZE="13"; $env:SIM_QUEUE_LIMIT="117"; $env:HTTP_KEEPALIVE_S="36"; $env:HTTP_POOL_SIZE="2"; $env:HTTP_RETRY_ALL="true"; $env:HTTP_LOG="none"; lein run
+
