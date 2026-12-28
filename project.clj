@@ -15,5 +15,11 @@
   :plugins [[lein-midje "3.2.2"]]
   :main ^:skip-aot clojure-application-project.core
   :target-path "target/%s"
+  :jvm-opts ^:replace [~(str "-Xms" (or (System/getenv "HEAP") "2g"))
+                       ~(str "-Xmx" (or (System/getenv "HEAP") "2g"))
+                       ~(str "-XX:+Use" (or (System/getenv "GC") "G1GC"))
+                       "-Xlog:gc*:file=gc.log"]
+  :java-cmd ~(or (System/getenv "JAVA_CMD")
+               "C:\\Program Files\\Java\\jdk-26.0.1\\bin\\java.exe")
   :profiles {:uberjar {:aot :all
                        :jvm-opts ["-Dclojure.compiler.direct-linking=true"]}})
