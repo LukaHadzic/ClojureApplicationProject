@@ -18,7 +18,7 @@ At the end of simulation, all data required for match statistics are available t
 In order to evaluate project and start simulation, You need to have Leiningen installed on Your machine. More instructions are provided on following website: https://leiningen.org/
 
 ## Project.clj
-Here is project.clj file that contains all information needed for evaluating project. Simulation works without ```[com.github.seancorfield/next.jdbc "1.3.894"]``` and ```[com.mysql/mysql-connector-j "9.5.0"]``` dependencies because they are not used yet - will be used in my upcoming, bigger project. Same goes for db and statistics namespaces. 
+Here is project.clj file that contains all information needed for evaluating project. Simulation works without ```[com.github.seancorfield/next.jdbc "1.3.894"]``` and ```[com.mysql/mysql-connector-j "9.5.0"]``` dependencies because they are not used yet.
 
 ```markdown
 (defproject clojure-application-project "0.1.0-SNAPSHOT"
@@ -31,12 +31,19 @@ Here is project.clj file that contains all information needed for evaluating pro
                  [ring/ring-jetty-adapter "1.12.2"]
                  [metosin/reitit "0.7.2"]
                  [metosin/muuntaja "0.6.10"]
+                 [hato "0.9.0"]
                  [com.github.seancorfield/next.jdbc "1.3.894"]
                  [com.mysql/mysql-connector-j "9.5.0"]
                  [org.clojure/data.generators "1.1.1"]]
   :plugins [[lein-midje "3.2.2"]]
   :main ^:skip-aot clojure-application-project.core
   :target-path "target/%s"
+  :jvm-opts ^:replace [~(str "-Xms" (or (System/getenv "HEAP") "2g"))
+                       ~(str "-Xmx" (or (System/getenv "HEAP") "2g"))
+                       ~(str "-XX:+Use" (or (System/getenv "GC") "G1GC"))
+                       "-Xlog:gc*:file=gc.log"]
+  :java-cmd ~(or (System/getenv "JAVA_CMD")
+               "C:\\Program Files\\Java\\jdk-26.0.1\\bin\\java.exe")
   :profiles {:uberjar {:aot :all
                        :jvm-opts ["-Dclojure.compiler.direct-linking=true"]}})
 ```
