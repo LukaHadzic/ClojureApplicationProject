@@ -5,11 +5,16 @@
             [ring.adapter.jetty :refer [run-jetty]]
             [muuntaja.core :as m]
             [reitit.ring.middleware.muuntaja :as muuntaja]
-            [camel-snake-kebab.core :as csk]
+            [clojure-application-project.codec :refer [muuntaja-instance]]
             [hato.client :as hc]
+            [clojure-application-project.config :as config]
+            [clojure-application-project.transport.sync :as sync]
+            [clojure-application-project.runtime :as runtime]
             [clojure-application-project.helpers :as helpers]
             [clojure-application-project.simulation :as simulation])
-  (:refer-clojure :exclude [rand rand-int rand-nth]))
+  (:refer-clojure :exclude [rand rand-int rand-nth])
+  (:import (java.util.concurrent ThreadPoolExecutor
+                                 RejectedExecutionException)))
 
 ;(def el-classico
 ;  (helpers/make-match 1
@@ -127,53 +132,19 @@
 ;    (catch Exception e
 ;      (println "KORISCENI SEED KOD GRESKE: " seed)
 ;      (throw e))))
-;
-;;JUUHUUUU iiideemoooo!!!!!
+
 ;;378934 - KORISCENI SEED KOD GRESKE:  278813455225398217
 ;;378933 - Jedan pre: 2560389430012035928
 ;;Mora se napraviti poluvreme
 ;;Greska dodje negde kod penala - izgleda u slucaju kada svi napadaci dobiju crveni karton pa nema ko da se izabere da
 ;; izvede penal!
 
-;mapper - map camelCase, kebab-case and keywords into strings, builds everything into JSON response
-(def muuntaja-instance
-  (m/create
-    (-> m/default-options
-      (assoc-in [:formats "application/json" :decoder-opts]
-                {:decode-key-fn csk/->kebab-case-keyword})
-      (assoc-in [:formats "application/json" :encoder-opts]
-                {:encode-key-fn (comp csk/->camelCaseString)}))))
-
-;Global variables for Java microservice API
-(def display-url "http://localhost:8082/events")
-(def http-client (hc/build-http-client {:connect-timeout 2000}))
-
-;sync - called to block simulation execution while ack is not received from Java microservice
-(defn send-event-sync!
-  [match-id events]
-  (let [payload {:match-id match-id
-                 :events (if (sequential? events) events [events])}
-        resp (hc/post display-url
-                      {:http-client http-client
-                       :headers {"Content-Type" "application/json"}
-                       :body (slurp (m/encode muuntaja-instance "application/json" payload))
-                       :timeout 5000
-                       :throw-exceptions? false})]
-    (when-not (<= 200 (:status resp) 299)
-      (throw (ex-info "Java microservice rejected an event"
-                      {:status (:status resp) :events events})))
-    resp))
-
-;sync method - send event to Java microservice and possibly measure latency
-;(def latencies (atom []))
-(defn on-event
-  [match-id events]
-  (let [t0 (System/nanoTime)]
-    (send-event-sync! match-id events)))
-    ;(swap! latencies conj (- (System/nanoTime) t0))))
-
-;async
-;(fn on-event [e] (publish! broker "match.2.events" e))
+(defonce sender (atom nil))
+(defonce sim-pool (atom nil))
+(defonce client-cfg (atom nil))
+(defonce server (atom nil))
+(defonce rejected (atom 0))
+(defonce failed (atom 0))
 
 ;check request if all the data is present and valid
 (defn validate-request
@@ -184,34 +155,58 @@
           :always         (into (helpers/validate-team "home-team" home-team))
           :always         (into (helpers/validate-team "away-team" away-team))))
 
-;If request is valid, start requested simulation, else return error JSON response
+(defn- run-match!
+  [match-id home-team away-team seed]
+  (let [{:keys [on-event flush]} (sync/make-on-event @sender match-id @client-cfg)]
+    (try
+      (simulation/start-simulation match-id home-team away-team seed on-event)
+      (flush)
+      (catch Throwable t
+        (swap! failed inc)
+        (println "Simulation failed: " match-id (ex-message t))))))
+
 (defn handle-request
   [body]
   (let [errors (seq (validate-request body))]
     (if errors
       {:status 400 :body {:errors errors}}
       (let [{:keys [match-id home-team away-team seed]} body]
-        (future
-          (simulation/start-simulation match-id home-team away-team seed on-event))
-        {:status 200 :body {:match-id match-id}}))))
+        (try
+          (.submit ^ThreadPoolExecutor @sim-pool
+                   ^Runnable #(run-match! match-id home-team away-team seed))
+          {:status 202 :body {:match-id match-id}}
+          (catch RejectedExecutionException _
+            (swap! rejected inc)
+            {:status 503 :body {:error "Simulation pool saturated"}}))))))
 
-        ;{:status 200
-        ; :body (simulation/start-simulation match-id home-team away-team seed)}))))
-
-;Define API, here only POST method is defined
 (def app
   (ring/ring-handler
     (ring/router
       [["/api/simulate"
-        {:post {:handler (fn [{:keys [body-params]}]
-                           (handle-request body-params))}}]]
+        {:post {:handler (fn [{:keys [body-params]}] (handle-request body-params))}}]]
       {:data {:muuntaja muuntaja-instance
-              :middleware [muuntaja/format-middleware]}})))
+              :middleware [muuntaja/format-middleware]}})
+    (ring/create-default-handler)))
 
-;Configure and run server
+(defn start!
+  []
+  (let [cfg (config/snapshot)]
+    (config/apply-jdk-props! (:jdk cfg))
+    (reset! client-cfg (:client cfg))
+    (reset! sender (sync/make-sync-sender (:client cfg)))
+    (reset! sim-pool (runtime/make-sim-pool (get-in cfg [:server :sim])))
+    (reset! server (runtime/start-server! app (:server cfg)))
+    (println "CONFIG: " (pr-str cfg))
+    cfg))
+
+(defn stop!
+  []
+  (when-let [s @server] (.stop s) (reset! server nil)))
+
 (defn -main [& _]
-  (run-jetty app {:port 8081 :join? true}))
-
+  (start!)
+  (.addShutdownHook (Runtime/getRuntime) (Thread. ^Runnable stop!))
+  @(promise))
 ;(defn simulate-n-times
 ;  [n]
 ;  (doseq [i (range n)]

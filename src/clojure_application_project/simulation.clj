@@ -145,7 +145,7 @@
     (let [{:keys [time half events possession]} curr-state]
       (if (half-or-match-over? time half events possession)
         (if (= half 1)
-          (let [base       (start-second-half curr-state)
+          (let [base (start-second-half curr-state)
                 next-state (simulate-event base)]
             (on-event (subvec (:events next-state) (count (:events base))))
             (recur next-state))
@@ -164,7 +164,7 @@
                                                        (mapv helpers/make-player-2 (:players home-team)))
                                     (helpers/make-team (:name away-team)
                                                        (mapv helpers/make-player-2 (:players away-team))))]
-    (rng/with-seed seed (simulate-match match (partial on-event match-id))))
+    (rng/with-seed seed (simulate-match match on-event)))
     (catch Exception e
       (println "KORISCENI SEED KOD GRESKE: " seed)
       (throw e))))
